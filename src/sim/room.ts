@@ -8,7 +8,7 @@ export interface Room {
   enemies: { kind: EnemyKind; x: number; y: number }[]
   bells: { x: number; y: number; r?: number; great?: boolean }[]
   checkpoints: { x: number; y: number }[]
-  signs: { x: number; y: number; w: number; h: number; text: string }[]
+  signs: { x: number; y: number; w: number; h: number; text: string; volley?: string }[]
   bounds: { x0: number; y0: number; x1: number; y1: number }
   spawn: { x: number; y: number }
   place?: 'test' | 'well'

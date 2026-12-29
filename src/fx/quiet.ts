@@ -5,7 +5,7 @@
 
 import type { Painter, Sprite, View } from '../gfx/api.ts'
 import { settings, type Action } from '../settings.ts'
-import { preview } from '../sim/balls.ts'
+import { Move, preview } from '../sim/balls.ts'
 import { OPENING } from '../sim/world.ts'
 import { other, type Ball, type BallId, type SimEvent, type World } from '../sim/types.ts'
 import { define, num } from '../tuning.ts'
@@ -138,8 +138,9 @@ export class Quiet {
     }
     for (let i = 0; i < w.tales.length; i++) { const t = w.tales[i]!; this.saying[i] = creep(this.saying[i]!, t.near && t.kind !== 'place' ? 1 : 0, dt * (t.near ? 1.6 : 2.4)) }
     const s = w.held.on || w.opening ? undefined : w.signs.find((g) => w.balls.some((b) => b.x > g.x && b.x < g.x + g.w && b.y > g.y && b.y < g.y + g.h))
-    if (s && s.text !== this.sign.text && this.sign.k <= 0.02) this.sign.text = s.text
-    this.sign.k = creep(this.sign.k, s && s.text === this.sign.text && settings.prompts ? 1 : 0, dt * 2.4)
+    const says = s ? (Move.rule === 'volley' && s.volley) || s.text : ''
+    if (s && says !== this.sign.text && this.sign.k <= 0.02) this.sign.text = says
+    this.sign.k = creep(this.sign.k, s && says === this.sign.text && settings.prompts ? 1 : 0, dt * 2.4)
   }
 
   /** Under the actors: where a strike would send the partner, trails, rings of sound. */

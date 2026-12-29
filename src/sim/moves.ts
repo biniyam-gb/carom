@@ -48,6 +48,7 @@ export function heat(w: World, b: Ball, parry = 1): void {
   b.chain = b.walls = b.skips = 0
   b.grounded = b.touched = b.pierce = b.slam = false
   b.floorT = b.wallT = 9
+  b.might = 1
   b.from = { x: b.x, y: b.y }
 }
 

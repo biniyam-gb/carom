@@ -24,7 +24,8 @@ export function well(): Room {
       // 1. The bottom. Nothing here but the two of them. A low step, then a higher one.
       floor(0, 1500), box(1040, -70, 1500, 0), poly('solid', 0, -1500, 900, -1500, 760, -1180, 420, -900, 0, -760),
       // 2. The silt halls: a gap for a flat shot, then a hall with a dredger at work, then one with two.
-      floor(1500, 2050), floor(2420, 4100), box(3560, -130, 4100, 0),
+      // The first gap is shallow: whoever is still practising climbs out again instead of being hurt.
+      floor(1500, 2050), floor(2050, 2420, 150), floor(2420, 4100), box(3560, -130, 4100, 0),
       poly('solid', 1500, -1500, 4100, -1500, 4100, -640, 3500, -560, 2700, -620, 2300, -700, 1700, -900),
       // 3. The stair: a wall for the jump and strike just learned, then two ramps.
       floor(4100, 4640, -130), floor(4640, 5040, -270),
@@ -55,8 +56,8 @@ export function well(): Room {
     bells: [{ x: 11740, y: -940, r: 90, great: true }],
     checkpoints: [{ x: 1700, y: 0 }, { x: 4260, y: -130 }, { x: 5900, y: -690 }, { x: 8900, y: -690 }],
     signs: [
-      { x: 250, y: -500, w: 700, h: 520, text: 'Ink: {inkJump} jump, {inkStrike} strike Chalk|Chalk: {chalkJump} jump, {chalkStrike} strike Ink' },
-      { x: 960, y: -600, w: 560, h: 620, text: 'Jump with one, then strike it from below to send it up' },
+      { x: 250, y: -500, w: 700, h: 520, text: 'Ink: {inkJump} jump, {inkStrike} strike Chalk|Chalk: {chalkJump} jump, {chalkStrike} strike Ink', volley: '{inkStrike} sends Chalk to the right|{chalkStrike} sends Ink to the left' },
+      { x: 960, y: -600, w: 560, h: 620, text: 'Jump with one, then strike it from below to send it up', volley: '{chalkJump} Chalk jumps. Then {inkStrike}:|while it rises, it goes high|at the top, it goes straight and fast|while it falls, it is smashed down' },
       { x: 2440, y: -500, w: 460, h: 520, text: 'It hears you' },
       { x: 5720, y: -1200, w: 660, h: 520, text: '{freeze} stops time while you think' },
       { x: 11440, y: -1100, w: 660, h: 420, text: '{inkStrike} and {chalkStrike} together' },
