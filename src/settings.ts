@@ -35,5 +35,9 @@ export const DEFAULTS: Settings = {
   level: 'normal', speed: 1, invincible: false, aim: true, slowTelegraphs: false, resolution: 1, showFps: false,
 }
 
+/** The version in which Ink always strikes to the right and Chalk to the left. Each ball's jump key is its high shot. */
+export const SIDES = !!import.meta.env.VITE_SIDES
+if (SIDES) { DEFAULTS.preview = 'off'; Object.assign(DEFAULTS.bindings, { inkJump: ['KeyD', 'Pad4'], inkStrike: ['KeyF', 'Pad6'], chalkJump: ['KeyK', 'Pad5'], chalkStrike: ['KeyJ', 'Pad7'] }) }
+
 /** The one live copy. Change its fields in place, then call the ui module's save. */
 export const settings: Settings = structuredClone(DEFAULTS)

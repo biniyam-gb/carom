@@ -24,11 +24,11 @@ export const Move = define('Movement', {
     cooldown: 'Cooldown',
     stock: 'Stock of 3',
   }, 'What limits strikes', 'Rally: one strike each, given back by landing, being struck, or hitting something. Cooldown: comes back after a moment. Stock of 3: three each, refilled by landing'),
-  speed: num(1150, 500, 2500, 25, 'Launch speed'),
-  runup: num(200, 0, 1000, 25, 'Extra speed for a long run-up', 'Added when the striker comes from 600 or more away'),
-  rallySpeed: num(0.035, 0, 0.15, 0.005, 'Extra speed per rally step'),
+  speed: num(1240, 500, 2500, 25, 'Launch speed'),
+  runup: num(0, 0, 1000, 25, 'Extra speed for a long run-up', 'Added when the striker comes from 600 or more away'),
+  rallySpeed: num(0, 0, 0.15, 0.005, 'Extra speed per rally step'),
   tire: num(4, 1, 20, 1, 'Launches in empty air', 'After this many without touching a floor, a wall or an enemy, being struck no longer gives a strike back, so nobody can hover for good'),
-  keep: num(0.22, 0, 1, 0.05, 'Momentum kept', 'How much speed already going the right way is added to a launch'),
+  keep: num(0, 0, 1, 0.05, 'Momentum kept', 'How much speed already going the right way is added to a launch'),
   maxSpeed: num(2100, 1000, 4000, 50, 'Top speed'),
   lift: num(0.42, 0, 1.5, 0.02, 'Lift on flat shots', 'Only for Lifted cue'),
   leapAngle: num(56, 10, 80, 1, 'Leap angle', 'Only for Leapfrog: degrees the partner is thrown upward'),
@@ -51,10 +51,14 @@ export const Move = define('Movement', {
   hotRoll: num(700, 0, 2500, 10, 'Rolling drag on a launched ball'),
   grip: num(0.65, 0.3, 1, 0.01, 'Speed kept along the floor', 'Rubber grips: share of the sideways speed left after each bounce on a floor'),
   rubber: num(0.84, 0, 1, 0.02, 'Bounce off walls when launched'),
+  thud: num(0.2, 0, 1, 0.05, 'Bounce without a run-up', 'Share of the bounce left when a ball is struck right against a wall'),
+  runway: num(420, 50, 1500, 10, 'Full bounce after', 'Distance a ball needs before it bounces off a wall at full strength'),
   rubberFloor: num(0.6, 0, 1, 0.02, 'Bounce off floors when launched'),
   soft: num(0.34, 0, 1, 0.02, 'Bounce when not launched'),
   cool: num(430, 100, 1200, 10, 'Cools below this speed'),
   hotTime: num(2.6, 0.5, 6, 0.1, 'Longest time launched'),
+  climb: num(0.8, 0, 3, 0.05, 'Runs up walls', 'A shot at least this steep (up against sideways) runs up a wall it meets instead of bouncing back. 0 turns it off'),
+  over: num(300, 100, 900, 10, 'Speed over the top', 'Sideways speed after running up a wall'),
   corner: num(14, 0, 40, 1, 'Corner help', 'Clipping an edge by less than this moves the ball past or onto it'),
   aim: num(6, 0, 20, 0.5, 'Aim help', 'Degrees a launch may turn to line up with an enemy'),
 })
@@ -66,8 +70,8 @@ export const Hits = define('Ball hits', {
   rally: num(0.12, 0, 0.5, 0.01, 'Extra damage per rally step'),
   chain: num(0.5, 0, 2, 0.05, 'Extra damage per enemy already hit'),
   reach: num(1.3, 1, 2, 0.05, 'Hit reach', 'How much larger a launched ball is than it looks'),
-  recoil: num(0.78, 0, 1.2, 0.02, 'Bounce off enemies'),
-  pop: num(260, 0, 800, 10, 'Upward pop after a hit', 'Keeps the ball in play'),
+  recoil: num(520, 0, 1500, 10, 'Bounce off enemies: back', 'Always the way it came from, always the same'),
+  pop: num(620, 0, 1500, 10, 'Bounce off enemies: up'),
   stop: num(0.045, 0, 0.2, 0.005, 'Hitstop on a light hit'),
   stopMore: num(0.055, 0, 0.2, 0.005, 'Added on a heavy hit'),
   launchStop: num(0.05, 0, 0.2, 0.005, 'Hitstop on a launch'),
@@ -83,7 +87,7 @@ export function makeBall(id: BallId, x: number, y: number, pips = Rules.pips): B
     jumpBuf: 0, strikeBuf: 0, charges: 1, recharge: 0, seek: { sx: x, sy: y, ghost: false, slid: 0, path: null, at: 0, length: 0, drive: false },
     chain: 0, walls: 0, power: 0, hp: pips, maxHp: pips, inv: 0, down: false, wake: 0,
     safeX: x, safeY: y, guard: 0, from: { x, y },
-    touched: false, floorT: 9, wallT: 9, wallX: 0, jumpT: 9, skips: 0, slam: false, pierce: false,
+    touched: false, floorT: 9, wallT: 9, wallX: 0, jumpT: 9, skips: 0, slam: false, pierce: false, climb: 0,
   }
 }
 
@@ -160,10 +164,11 @@ function launch(w: World, by: BallId): void {
   // Direction comes from where the striker arrives, which for a straight strike is where it started.
   const n = line(a.x, a.y, b)
   const dir = n.d > 4 ? n : l
-  const drive = a.seek.drive, stomp = dir.y > 0.7 && castCircle(w.solids, b.x, b.y, 0, 1, b.r * 0.9, Moves.stompFloor) < Moves.stompFloor
+  const drive = a.seek.drive
   w.rally.dry++
   growRally(w, by, 1)
   const v = launchVector(w, b, dir.x, dir.y, run, w.rally.count, true)
+  const stomp = dir.y > 0.7 && castCircle(w.solids, b.x, b.y, 0, 1, b.r * 0.9, Moves.stompFloor) < Moves.stompFloor
   heat(w, b)
   if (drive) { b.pierce = true; v.speed = Math.min(v.speed * Moves.driveSpeed, Move.maxSpeed) }
   b.slam = stomp
@@ -179,6 +184,7 @@ function launch(w: World, by: BallId): void {
   const side = Move.rule === 'leap' ? leapSide(dir.x) : 0
   a.vx = side ? side * v.speed * Move.leapFollow : dir.x * v.speed * Move.follow
   a.vy = side ? 0 : Math.min(dir.y * v.speed * Move.follow, 0) - Move.hop
+  if (!side && a.vx && !footing(w, a)) a.vx = 0
   if (stomp) { a.vx *= 0.5; a.vy = -Moves.stompUp * tired(w.rally.dry) }
   a.grounded = false
   a.airT = 1
@@ -187,6 +193,17 @@ function launch(w: World, by: BallId): void {
   if (stomp) say(w, 'stomp', by, a.x, a.y, 0, -1)
   else if (drive) say(w, 'drive', b.id, b.x, b.y, v.x, v.y)
   hitstop(w, Hits.launchStop * (1 + v.power * 0.6))
+}
+
+/**
+ * Would the striker's own follow-through come down on something? Without this it slid into the hole it had just
+ * sent its partner across, which nobody asked for. Only checked when it stands on firm ground now.
+ */
+function footing(w: World, a: Ball): boolean {
+  const drop = (x: number): number => castCircle(w.solids, x, a.y, 0, 1, a.r * 0.8, 400)
+  if (drop(a.seek.sx) > 60 && drop(a.x) > 60) return true // already in the air over nothing: it needs the speed
+  for (const s of [0.5, 1, 1.35]) if (drop(a.x + a.vx * 0.36 * s) > 380) return false
+  return true
 }
 
 /** Both struck at once: they meet, everyone between them is caught, and they burst apart. */
@@ -349,7 +366,14 @@ function reflect(b: Mover, c: Contact, into: number, hot: boolean): number {
   // Corner help: a launched ball that merely grazes an edge slips past without losing its line.
   if (hot && c.ny > -0.6 && into < v * 0.3 && isCorner(c)) { slide(b, c, into); return 0 }
   const floor = c.ny < -0.6
-  const e = hot ? (floor ? Move.rubberFloor : Move.rubber) : Move.soft
+  if (hot && Move.climb && Math.abs(c.nx) > 0.9 && b.vy < 0 && -b.vy > Move.climb * into) {
+    slide(b, c, into)
+    b.climb = -Math.sign(c.nx) * Move.over
+    return 0
+  }
+  // Struck when it already lies against the wall, a ball has no run-up and only thuds. That keeps the two together for the next try.
+  const room = floor || !b.from ? 1 : Math.min(1, Math.abs(b.x - b.from.x) / Move.runway)
+  const e = hot ? (floor ? Move.rubberFloor : Move.rubber * (Move.thud + (1 - Move.thud) * room)) : Move.soft
   if (into < (hot ? 90 : 170)) { slide(b, c, into); return 0 }
   bounce(b, c, into, e)
   if (floor) {
@@ -359,6 +383,14 @@ function reflect(b: Mover, c: Contact, into: number, hot: boolean): number {
     b.vy -= c.nx * along
   }
   return into
+}
+
+/** A ball running up a wall leans over the edge as soon as it is past it, and lets go when it runs out of speed. */
+export function climbOn(w: World, b: Mover): void {
+  if (!b.climb) return
+  const side = Math.sign(b.climb)
+  if (b.vy >= 0) b.climb = 0
+  else if (castCircle(w.solids, b.x, b.y, side, 0, b.r * 0.9, 14) > 12) { b.vx = b.climb; b.climb = 0 }
 }
 
 const isCorner = (c: Contact): boolean => {
@@ -380,11 +412,12 @@ function ledgeHelp(w: World, b: Ball, c: Contact, into: number): boolean {
   return true
 }
 
-function moveBall(w: World, b: Ball): void {
+export function moveBall(w: World, b: Ball): void {
   const hot = b.mode === 'hot'
   if (!b.grounded || Math.abs(b.gnx) > 0.02) b.vy = Math.min(b.vy + gravityOf(b.mode, b.vy) * DT, hot ? Move.maxSpeed : Move.maxFall)
   else b.vy += Move.fall * DT // keeps it pressed to the floor so it notices edges
 
+  climbOn(w, b)
   const was = b.grounded, fallSpeed = b.vy
   b.grounded = false
   moveCircle(w.solids, b, (c, into) => {
@@ -392,7 +425,7 @@ function moveBall(w: World, b: Ball): void {
     if (s.kind === 'crate' && hot && into > 250) { breakCrate(w, b, c); return }
     if (ledgeHelp(w, b, c, into)) return
     const hit = reflect(b, c, into, hot)
-    w.rally.dry = 0
+    if (c.ny < 0.6) w.rally.dry = 0 // a ceiling is no place to rest on
     b.touched = true
     if (c.ny < -0.6) b.floorT = 0
     else if (hot && Math.abs(c.nx) > 0.7) { b.wallT = 0; b.wallX = Math.sign(c.nx) }
@@ -466,7 +499,7 @@ function moveSeeker(w: World, b: Ball): void {
 }
 
 /** Hot and striking balls against everything that can be hit. */
-function hitThings(w: World, b: Ball): void {
+export function hitThings(w: World, b: Ball): void {
   if (b.mode === 'free') return
   const seeking = b.mode === 'seek', p = w.balls[other(b.id)]
   if (seeking && p.mode === 'seek') return // a clash hits everyone at once when they meet
@@ -486,7 +519,7 @@ function hitThings(w: World, b: Ball): void {
     if (how === 'armor') {
       hitstop(w, 0.05)
       if (seeking) { b.mode = 'free'; b.modeT = 0; b.guard = 0.15; w.events.push({ type: 'blocked', ball: b.id, x: b.x, y: b.y }) }
-      rebound(b, nx / (d || 1), ny / (d || 1), v, seeking ? 0.3 : 0.9)
+      rebound(b, nx, seeking ? 0.6 : 1)
       return
     }
     b.chain++
@@ -499,7 +532,7 @@ function hitThings(w: World, b: Ball): void {
     if (end?.type === 'kill' && end.last) { slowDown(w, 0.22, 0.7); hitstop(w, 0.14) }
     if (seeking) continue // the striker goes straight through to its partner
     if (b.pierce) continue // driven: nothing short of armour stops it
-    if (how === 'kill') { b.vx *= 0.96; b.vy *= 0.96 } else rebound(b, nx / (d || 1), ny / (d || 1), v, Hits.recoil)
+    if (how === 'kill') { b.vx *= 0.96; b.vy *= 0.96 } else rebound(b, nx, 1)
   }
   if ((b.mode as Ball['mode']) === 'free') return // an armoured enemy just stopped it
   for (const bell of w.bells) {
@@ -510,16 +543,16 @@ function hitThings(w: World, b: Ball): void {
   }
 }
 
-function rebound(b: Ball, nx: number, ny: number, v: number, keep: number): void {
-  const into = -(b.vx * nx + b.vy * ny)
-  if (into > 0) { b.vx += nx * into * 2; b.vy += ny * into * 2 }
-  const l = Math.hypot(b.vx, b.vy) || 1
-  b.vx = (b.vx / l) * v * keep
-  b.vy = Math.min((b.vy / l) * v * keep, -Hits.pop)
+/** Every hit bounces a ball back the way it came, in the same arc, wherever exactly it touched. */
+function rebound(b: Ball, nx: number, share: number): void {
+  const side = Math.abs(b.vx) > 60 ? -Math.sign(b.vx) : Math.sign(nx) || 1
+  b.vx = side * Hits.recoil * share
+  b.vy = -Hits.pop * share
+  b.climb = 0
   b.spin = b.vx / b.r
 }
 
-function hazards(w: World, b: Ball): void {
+export function hazards(w: World, b: Ball): void {
   const c = hazardAt(w.solids, b.x, b.y, b.r * (b.mode === 'free' ? 0.85 : 1))
   if (c) {
     if (b.mode === 'free' && !b.down) threaten(w, b.id, { x: c.x, y: c.y, dx: c.nx, dy: c.ny, cause: 'spikes', what: 'body' })
@@ -545,7 +578,7 @@ function hazards(w: World, b: Ball): void {
 }
 
 /** Resting on top of each other gives no direction to launch in, so calm balls roll apart. */
-function separate(w: World): void {
+export function separate(w: World): void {
   const [a, b] = w.balls
   if (a.mode !== 'free' || b.mode !== 'free' || !a.grounded || !b.grounded) return
   const dx = b.x - a.x, gap = a.r + b.r - Math.hypot(dx, b.y - a.y)
@@ -557,7 +590,8 @@ function separate(w: World): void {
   }
 }
 
-export function stepBalls(w: World): void {
+/** Everything about a ball that simply runs on, whatever rules move it. */
+export function runTimers(w: World): void {
   for (const b of w.balls) {
     b.floorT += DT
     b.wallT += DT
@@ -573,6 +607,10 @@ export function stepBalls(w: World): void {
     if (b.down) b.charges = 0
     b.restT = b.grounded && b.mode === 'free' && Math.abs(b.vx) < 25 ? b.restT + DT : 0
   }
+}
+
+export function stepBalls(w: World): void {
+  runTimers(w)
   if (w.whirl) { stepWhirl(w); return }
   for (const b of w.balls) { tryJump(w, b); tryStrike(w, b) }
   for (const b of w.balls) {
@@ -600,8 +638,8 @@ export function stepBalls(w: World): void {
 // --- the aiming line ---------------------------------------------------------------------
 
 /** hit: the id of the enemy the path ends at, or -1. self: the path is the striker's own, because it is about to be let go from a whirl. */
-export interface Preview { pts: number[]; n: number; ok: boolean; ghost: boolean; dx: number; dy: number; hit: number; self: boolean }
-const previews: [Preview, Preview] = [0, 1].map(() => ({ pts: new Array(150).fill(0), n: 0, ok: false, ghost: false, dx: 0, dy: 0, hit: -1, self: false })) as [Preview, Preview]
+export interface Preview { pts: number[]; n: number; ok: boolean; ghost: boolean; dx: number; dy: number; hit: number; self: boolean; rests: boolean }
+const previews: [Preview, Preview] = [0, 1].map(() => ({ pts: new Array(340).fill(0), n: 0, ok: false, ghost: false, dx: 0, dy: 0, hit: -1, self: false, rests: false })) as [Preview, Preview]
 const ghostBall: Ball = makeBall(0, 0, 0)
 
 /** Searching for a way round is the one slow part, so the aiming line only repeats it when a ball has moved. */
@@ -683,25 +721,35 @@ export function preview(w: World, striker: BallId): Preview {
   return o
 }
 
-/** Runs a launched ball ahead and writes down its way, until it hits an enemy or has bounced enough. */
+/** Runs a launched ball ahead and writes down its way until it hits an enemy, comes to rest or falls. */
 function fly(w: World, b: Ball, o: Preview): void {
-  let bounces = 0, floor = false
-  // With time standing still there is leisure to look further ahead.
-  const steps = w.held.on ? 200 : 84, most = w.held.on ? 4 : 2
-  const respond = (c: Contact, into: number): void => { if (reflect(b, c, into, true) > 0) bounces++; if (c.ny < -0.6) floor = true }
-  for (let i = 0; i < steps && bounces < most; i++) {
-    if (i % 3 === 0) { o.pts[o.n * 2] = b.x; o.pts[o.n * 2 + 1] = b.y; o.n++ }
-    // Once it has cooled it is an ordinary ball again, and where that rolls is nobody's shot.
-    if (i > 15 && Math.hypot(b.vx, b.vy) < Move.cool) return
-    for (const e of w.enemies) {
+  b.climb = 0
+  b.from.x = b.x; b.from.y = b.y
+  o.rests = false
+  let hot = true, floor = false, slow = 0
+  const respond = (c: Contact, into: number): void => {
+    // The same small bounces the real ball makes, launched or not.
+    reflect(b, c, into, hot)
+    if (c.ny < -0.6) floor = true
+  }
+  for (let i = 0; i < 660; i++) {
+    if (i % 4 === 0) { o.pts[o.n * 2] = b.x; o.pts[o.n * 2 + 1] = b.y; o.n++ }
+    if (hot && i > 15 && Math.hypot(b.vx, b.vy) < Move.cool) hot = false
+    if (hot) for (const e of w.enemies) {
       if (e.act === 'dead' || e.act === 'spawn' || Math.hypot(e.x - b.x, e.y - b.y) > e.r + b.r * Hits.reach) continue
       o.pts[o.n * 2] = b.x; o.pts[o.n * 2 + 1] = b.y; o.n++
       o.hit = e.id
       return
     }
-    b.vy += Move.hotGravity * DT
+    if (b.y > w.bounds.y1) return
+    climbOn(w, b)
+    b.vy += (hot ? Move.hotGravity : gravityOf('free', b.vy)) * DT
     floor = false
     moveCircle(w.solids, b, respond)
-    if (floor) b.vx -= Math.sign(b.vx) * Math.min(Math.abs(b.vx), Move.hotRoll * DT)
+    if (floor) b.vx -= Math.sign(b.vx) * Math.min(Math.abs(b.vx), (hot ? Move.hotRoll : Move.roll) * DT)
+    slow = floor && Math.abs(b.vx) < 15 ? slow + 1 : 0
+    if (slow > 6) break
   }
+  o.rests = true
+  o.pts[o.n * 2] = b.x; o.pts[o.n * 2 + 1] = b.y; o.n++
 }

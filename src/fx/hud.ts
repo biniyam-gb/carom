@@ -7,7 +7,10 @@
 
 import type { Painter, TextStyle, View } from '../gfx/api.ts'
 import { C } from '../palette.ts'
-import { settings, type Action } from '../settings.ts'
+import { SIDES, settings, type Action } from '../settings.ts'
+
+/** What the buttons of each ball do. */
+const WORDS = SIDES ? [['high right', 'right'], ['high left', 'left']] : [['jump', 'strike'], ['jump', 'strike']]
 import { Move } from '../sim/balls.ts'
 import { Moves } from '../sim/moves.ts'
 import { RANKS, type BallId, type SimEvent, type World } from '../sim/types.ts'
@@ -385,9 +388,9 @@ export class Hud {
       let y = this.sy - c.r * v.zoom - 26 * k
       big.outlineColor = c.id ? C.ink : C.chalk
       big.outline = 2.4 * k * line
-      if (o.strike && !both) { p.text('strike', x, y, 34 * k, ink, 1, big); y -= 34 * k }
+      if (o.strike && !both) { p.text(WORDS[c.id]![1]!, x, y, 34 * k, ink, 1, big); y -= 34 * k }
       if (o.jump) {
-        p.text('jump', x, y, 34 * k, ink, 1, big)
+        p.text(WORDS[c.id]![0]!, x, y, 34 * k, ink, 1, big)
         p.sprite(s.arrow[this.beat >> 2 & 1]!, x, y - 32 * k, 1.1 * k, 1.1 * k, -Math.PI / 2, 1, ink)
       }
     }
@@ -586,7 +589,7 @@ export class Hud {
     // Both sides get the width of the longer one, whatever the keys are called.
     let caps = 0
     for (let b = 0; b < 2; b++) caps = Math.max(caps, this.capWidth(p, this.names[b ? 'chalkJump' : 'inkJump'], h) + this.capWidth(p, this.names[b ? 'chalkStrike' : 'inkStrike'], h))
-    const tj = p.measure('jump', size, 'text'), ts = p.measure('strike', size, 'text'), g = 8 * k, wide = 36 * k + g * 6 + caps + tj + ts
+    const most = (i: number): number => Math.max(p.measure(WORDS[0]![i]!, size, 'text'), p.measure(WORDS[1]![i]!, size, 'text')), tj = most(0), ts = most(1), g = 8 * k, wide = 36 * k + g * 6 + caps + tj + ts
     // The key for stopping time belongs to neither, so it goes between them, or above them on a narrow screen.
     const wf = this.capWidth(p, this.names.freeze, h) + g + p.measure('stop time', size, 'text'), mid = wide * 2 + wf + 150 * k < W, half = mid ? wf / 2 + 56 * k : 30 * k
     pen.outline = 2.4 * k * line
@@ -605,9 +608,9 @@ export class Hud {
       p.sprite(b === 0 ? s.inkBall : s.chalkBall, x + 18 * k, y, 1.2 * k, 1.2 * k, 0)
       x += 36 * k + g
       // A button that has been learned leaves its place empty rather than moving the other one.
-      if (j > 0.5) { this.cap(p, s, nj, x, y, h, b as BallId); p.text('jump', x + wj + g, y, size, C.ink, 1, pen) }
+      if (j > 0.5) { this.cap(p, s, nj, x, y, h, b as BallId); p.text(WORDS[b]![0]!, x + wj + g, y, size, C.ink, 1, pen) }
       x += wj + g + tj + g * 3
-      if (q > 0.5) { this.cap(p, s, ns, x, y, h, b as BallId); p.text('strike', x + ws + g, y, size, C.ink, 1, pen) }
+      if (q > 0.5) { this.cap(p, s, ns, x, y, h, b as BallId); p.text(WORDS[b]![1]!, x + ws + g, y, size, C.ink, 1, pen) }
     }
   }
 

@@ -8,10 +8,11 @@ import { Hud } from './fx/hud.ts'
 import { createPainter } from './gfx/painter.ts'
 import { Scene } from './gfx/scene.ts'
 import { Input } from './input/input.ts'
-import { settings, type Action } from './settings.ts'
+import { SIDES, settings, type Action } from './settings.ts'
 import { hurt, reach } from './sim/combat.ts'
 import { spawnEnemy } from './sim/enemies.ts'
 import { startFight } from './sim/fight.ts'
+import { sides, sidesRule } from './lab/sides.ts'
 import { testRoom } from './sim/room.ts'
 import { DT, type EnemyKind, type SimEvent, type World } from './sim/types.ts'
 import { createWorld, step } from './sim/world.ts'
@@ -35,10 +36,12 @@ const audio = new Audio(), input = new Input()
 
 let world: World
 let seed = 1
+let lines: ReturnType<typeof sides.start>
 let owed = 0 // simulated seconds still to be stepped
 
 function start(at?: { x: number; y: number }): void {
-  world = createWorld(testRoom(), seed++, at, settings.level)
+  world = createWorld(testRoom(SIDES), seed++, at, settings.level)
+  if (SIDES) { lines = sides.start(world); world.rule = sidesRule(lines) }
   owed = 0
   input.clear()
   scene.build(world)
@@ -65,12 +68,12 @@ const ui = new Ui({
   debug: [
     { label: 'Move', run: () => goTo(300) },
     { label: 'Cross', run: () => goTo(1380) },
-    { label: 'Climb', run: () => goTo(3460) },
-    { label: 'Bank', run: () => goTo(4300) },
-    { label: 'Squeeze', run: () => goTo(5000, -430) },
-    { label: 'Parry', run: () => goTo(5880) },
-    { label: 'Arena', run: () => goTo(7100) },
-    { label: 'Start a fight', run: () => { if (world.balls[0].x < 6660) goTo(7100); startFight(world) } },
+    { label: 'Climb', run: () => goTo(3960) },
+    { label: 'Bank', run: () => goTo(7160) },
+    { label: 'Squeeze', run: () => goTo(7860, -430) },
+    { label: 'Parry', run: () => goTo(8740) },
+    { label: 'Arena', run: () => goTo(9960) },
+    { label: 'Start a fight', run: () => { if (world.balls[0].x < 9520) goTo(9960); startFight(world) } },
     { label: 'Add dummy', run: () => add('dummy') },
     { label: 'Add spitter', run: () => add('spitter') },
     { label: 'Add ram', run: () => add('ram') },
@@ -147,6 +150,7 @@ function draw(): void {
   painter.space('world')
   scene.back(painter, world, a, v)
   effects.under(painter, world, a, v)
+  if (SIDES && !world.over) sides.draw!(painter, world, lines, a)
   scene.actors(painter, world, a, v)
   effects.over(painter, world, a, v)
   if (Testing.circles) {
@@ -160,11 +164,11 @@ function draw(): void {
 
 await painter.ready
 resize()
-// Switching between the two versions keeps the place, so the same spot can be compared.
-const kept = sessionStorage.getItem('carom.place')
-sessionStorage.removeItem('carom.place')
+// Switching between versions keeps the place, so the same spot can be compared.
+const PLACE = 'carom.place.2', kept = sessionStorage.getItem(PLACE)
+sessionStorage.removeItem(PLACE)
 start(kept ? JSON.parse(kept) as { x: number; y: number } : undefined)
-addEventListener('carom:switch', () => sessionStorage.setItem('carom.place', JSON.stringify(world.spawn)))
+addEventListener('carom:switch', () => sessionStorage.setItem(PLACE, JSON.stringify(world.spawn)))
 document.getElementById('boot')?.remove()
 void audio.load()
 if (import.meta.env.DEV) Object.assign(window, { carom: { get world() { return world }, camera, goTo, settings, scene, input, audio } })

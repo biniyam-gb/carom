@@ -1,10 +1,11 @@
 // What is kept in the browser: the player's settings, the tuning from the debug menu, and how that menu was left.
-import { DEFAULTS, settings, type Settings } from '../settings.ts'
+import { DEFAULTS, SIDES, settings, type Settings } from '../settings.ts'
 import { applyValues, changedValues } from '../tuning.ts'
 import { readBindings } from '../input/bindings.ts'
 
 const VERSION = 1
-const SETTINGS = 'carom.settings', TUNING = 'carom.tuning', PANEL = 'carom.debug'
+// The versions being compared mean different things by the same keys and sliders, so each keeps its own.
+const SETTINGS = SIDES ? 'carom.settings.fixed2' : 'carom.settings', TUNING = SIDES ? 'carom.tuning.fixed2' : 'carom.tuning.2', PANEL = 'carom.debug'
 // Settings that are not simply on, off or 0..1.
 const RANGES: Record<string, [number, number]> = { speed: [0.5, 1], resolution: [0.5, 1] }
 const WORDS: Record<string, string[]> = { preview: ['always', 'slow', 'off'] satisfies Settings['preview'][], level: ['gentle', 'normal', 'hard'] satisfies Settings['level'][] }

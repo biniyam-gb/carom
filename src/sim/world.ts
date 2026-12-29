@@ -33,7 +33,7 @@ export function createWorld(room: Room, seed = 1, at?: { x: number; y: number },
     rally: { count: 0, best: 0, last: -1, t: 0, dry: 0 }, style: { points: 0, rank: 0, recent: [] },
     fight: { on: false, wave: 0, waves: 0, left: 0, restT: 0, intensity: 0 },
     bounds: room.bounds, spawn: { ...p }, over: null,
-    assist: { invincible: false, aim: true, slowTelegraphs: false, level }, nextId: 1, fresh: null,
+    assist: { invincible: false, aim: true, slowTelegraphs: false, level }, nextId: 1, fresh: null, rule: null,
     held: { on: false, orders: [{ jump: false, strike: false }, { jump: false, strike: false }] }, whirl: null,
   }
   for (const b of w.balls) b.hp = b.maxHp = Math.max(1, easeOf(w).pips + Rules.pips)
@@ -65,7 +65,7 @@ export function step(w: World, presses: Press[]): void {
     for (const e of w.enemies) { e.px = e.x; e.py = e.y }
     for (const s of w.shots) { s.px = s.x; s.py = s.y }
     for (const b of w.bells) b.t += DT
-    stepBalls(w)
+    ;(w.rule ?? stepBalls)(w)
     stepEnemies(w)
     stepShots(w)
     stepFight(w)
