@@ -11,10 +11,10 @@ const TAU = Math.PI * 2
 // The Well is one blue. Far things are close to the colour of the mist and nearly without contrast; near
 // things are almost black. Only the layer one plays on has light edges.
 export const MASS = 0x04070d
-const FAR: Tone = { hi: 0x47699b, mid: 0x3b5c8f, lo: 0x33527f, line: 0x2c4872, rim: 0x5f86ba, w: 4 }
-const MID: Tone = { hi: 0x2b4871, mid: 0x20395d, lo: 0x1a2f4f, line: 0x13243f, rim: 0x426a9f, w: 5 }
-const NEAR: Tone = { hi: 0x1d3252, mid: 0x14243d, lo: 0x0d1a2d, line: 0x070e1a, rim: 0x35588a, w: 5 }
-export const PLAY: Tone = { hi: 0x4a6489, mid: 0x2a3d59, lo: 0x121d2e, line: 0x03050a, rim: 0xa9c8f0, w: 4.6 }
+const FAR: Tone = { hi: 0x5a86c6, mid: 0x4872b2, lo: 0x3b62a0, line: 0x335690, rim: 0x86b2ea, w: 4 }
+const MID: Tone = { hi: 0x2c5088, mid: 0x203e70, lo: 0x19335f, line: 0x11264a, rim: 0x5186c8, w: 5 }
+const NEAR: Tone = { hi: 0x18305a, mid: 0x102243, lo: 0x0a1730, line: 0x050b18, rim: 0x3a689f, w: 5 }
+export const PLAY: Tone = { hi: 0x5876a4, mid: 0x2f4669, lo: 0x121e32, line: 0x03050a, rim: 0xc6e0ff, w: 4.8 }
 const BLACK: Tone = { hi: 0x05080f, mid: 0x04060c, lo: 0x030509, line: 0x020306, rim: 0x0d1626, w: 5 }
 
 export interface DeepArt {
@@ -43,6 +43,11 @@ export function drawDeep(a: Atlas): DeepArt {
     const g = c.createLinearGradient(0, from, 0, to); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)')
     c.globalCompositeOperation = 'destination-out'; c.fillStyle = g; c.fillRect(-w, from, w * 2, Math.abs(to - from) + 60); c.globalCompositeOperation = 'source-over'
   }
+  /** The same at the top, for what hangs from somewhere above the picture. */
+  const lose = (c: Ctx, w: number, to: number): void => {
+    const g = c.createLinearGradient(0, 0, 0, to); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.25, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)')
+    c.globalCompositeOperation = 'destination-out'; c.fillStyle = g; c.fillRect(-w, -60, w * 2, to + 60); c.globalCompositeOperation = 'source-over'
+  }
   const beam = (c: Ctx, x0: number, x1: number, y: number, t: Tone): void => solid(c, curve([x0, y, (x0 + x1) / 2, y + 7, x1, y, x1, y + 26, (x0 + x1) / 2, y + 34, x0, y + 25], true, 8), t, r)
 
   const far: Sprite[] = [
@@ -59,14 +64,14 @@ export function drawDeep(a: Atlas): DeepArt {
     soft(640, 640, 0.46, 4, (c) => { stair(c, 300, 0, 8, 72, 58, MID, r, -1); for (let i = 0; i < 4; i++) { const x = -250 + i * 145, y = -58 * (7 - i * 2); stroke(c, [x, y, x, y - 90], 9, MID.line, r, 1, 0) } fade(c, 400, -160, 0) }),
     soft(520, 820, 0.46, 4, (c) => { pipes(c, 0, 0, 400, 720, MID, r, 6); fade(c, 320, -220, 0) }),
     // From above: a cluster of lost bells on their ropes.
-    soft(560, 900, 0.46, 4, (c) => { for (const [x, l, w] of [[-170, 520, 110], [-20, 700, 150], [150, 400, 90], [220, 610, 80]] as const) { rope(c, [x, 0, x + 6, l * 0.5, x, l - w * 1.3], 13, MID, r); bell(c, x, l, w, w * 1.25, MID, r) } }, 0.5, 0),
+    soft(560, 900, 0.46, 4, (c) => { for (const [x, l, w] of [[-170, 520, 110], [-20, 700, 150], [150, 400, 90], [220, 610, 80]] as const) { rope(c, [x, 0, x + 6, l * 0.5, x, l - w * 1.3], 13, MID, r); bell(c, x, l, w, w * 1.25, MID, r) } lose(c, 300, 240) }, 0.5, 0),
   ]
   const near: Sprite[] = [
     soft(620, 860, 0.62, 1.8, (c) => { arch(c, 0, 0, 330, 560, 70, NEAR, r); rope(c, [-60, -480, -52, -330, -62, -190], 15, NEAR, r); solid(c, blobPts(-62, -170, 24, 30, 0.05, r), NEAR, r); fade(c, 400, -130, 0) }),
     soft(230, 1000, 0.62, 1.8, (c) => { column(c, 0, 0, 130, 960, NEAR, r); fade(c, 160, -160, 0) }),
     soft(560, 560, 0.62, 1.8, (c) => { wheel(c, 0, -250, 240, NEAR, r, 8, 2); fern(c, -200, 0, 90, NEAR, r); fern(c, 190, 0, 70, NEAR, r); fade(c, 320, -110, 0) }),
     soft(520, 420, 0.62, 1.8, (c) => { for (let i = 0; i < 6; i++) { const x = -220 + i * 88; stroke(c, [x, 0, x, -190], 12, NEAR.line, r, 1, 0); fork(c, x, -176, 62, NEAR, r) } stroke(c, curve([-240, -120, 0, -96, 240, -122]), 13, NEAR.line, r, 1, 0); stroke(c, curve([-240, -40, 0, -52, 240, -42]), 13, NEAR.line, r, 1, 0); fade(c, 320, -70, 0) }),
-    soft(420, 980, 0.62, 1.8, (c) => { rope(c, [-120, 0, -110, 300, -126, 640], 20, NEAR, r); chain(c, 30, 0, 780, 22, NEAR, r); bell(c, -126, 780, 120, 150, NEAR, r); rope(c, [140, 0, 150, 240, 138, 470], 15, NEAR, r) }, 0.5, 0),
+    soft(420, 980, 0.62, 1.8, (c) => { rope(c, [-120, 0, -110, 300, -126, 640], 20, NEAR, r); chain(c, 30, 0, 780, 22, NEAR, r); bell(c, -126, 780, 120, 150, NEAR, r); rope(c, [140, 0, 150, 240, 138, 470], 15, NEAR, r); lose(c, 240, 230) }, 0.5, 0),
   ]
   // The black frame in front: soft enough to be seen past.
   const low: Sprite[] = [
@@ -75,9 +80,9 @@ export function drawDeep(a: Atlas): DeepArt {
     soft(620, 380, 0.3, 9, (c) => { for (const x of [-220, -80, 70, 200]) { stroke(c, curve([x, 40, x + 8, -120, x + (r() - 0.5) * 50, -230 - r() * 90]), 24, BLACK.line, r, 1, [0, 0.4]) } stroke(c, curve([-280, -90, 0, -130, 280, -70]), 26, BLACK.line, r, 1, 0) }),
   ]
   const over: Sprite[] = [
-    soft(820, 460, 0.3, 9, (c) => { solid(c, curve([-410, -60, -380, 60, -270, 40, -200, 130, -90, 70, 30, 90, 120, 40, 260, 110, 380, 30, 410, -60], true, 8), BLACK, r); hanging(c, 760, BLACK, r, 1.9) }, 0.5, 0),
-    soft(420, 900, 0.3, 9, (c) => { chain(c, -60, 0, 760, 34, BLACK, r); rope(c, [90, 0, 104, 260, 84, 560], 28, BLACK, r); bell(c, 84, 760, 170, 210, BLACK, r) }, 0.5, 0),
-    soft(520, 700, 0.3, 9, (c) => { for (let i = 0; i < 6; i++) rope(c, [-220 + i * 88, 0, -210 + i * 80, 180, -230 + i * 92, 300 + r() * 340], 18 + r() * 10, BLACK, r) }, 0.5, 0),
+    soft(820, 460, 0.3, 9, (c) => { solid(c, curve([-410, -60, -380, 60, -270, 40, -200, 130, -90, 70, 30, 90, 120, 40, 260, 110, 380, 30, 410, -60], true, 8), BLACK, r); hanging(c, 760, BLACK, r, 1.9); lose(c, 430, 70) }, 0.5, 0),
+    soft(420, 900, 0.3, 9, (c) => { chain(c, -60, 0, 760, 34, BLACK, r); rope(c, [90, 0, 104, 260, 84, 560], 28, BLACK, r); bell(c, 84, 760, 170, 210, BLACK, r); lose(c, 240, 260) }, 0.5, 0),
+    soft(520, 700, 0.3, 9, (c) => { for (let i = 0; i < 6; i++) rope(c, [-220 + i * 88, 0, -210 + i * 80, 180, -230 + i * 92, 300 + r() * 340], 18 + r() * 10, BLACK, r); lose(c, 300, 200) }, 0.5, 0),
   ]
 
   const cloud = (seed: number): Sprite => {
@@ -133,7 +138,7 @@ export function drawDeep(a: Atlas): DeepArt {
       tub(-50, 0, 62, 58, 0.02); tub(24, 0, 56, 52, -0.04); tub(-14, -54, 54, 50, 0.1); tub(74, -10, 50, 46, 1.3)
     }),
     pump: crisp(230, 290, (c) => { solid(c, [-46, 0, -38, -168, 38, -168, 46, 0], T, r); solid(c, curve([-52, -166, 0, -196, 52, -166, 50, -148, 0, -158, -50, -148], true, 4), T, r); const h = curve([10, -186, 60, -238, 100, -196, 108, -120]); stroke(c, h, 13 + T.w, T.line, r, 1, 0); stroke(c, h, 12, T.mid, r, 1, 0); const s = curve([-40, -110, -80, -112, -92, -84]); stroke(c, s, 20 + T.w, T.line, r, 1, 0); stroke(c, s, 19, T.lo, r, 1, 0); for (const y of [-40, -90]) stroke(c, [-43, y, 43, y], 5, T.line, r, 1, 0); coil(c, 0, -66, 17, T, r) }),
-    ropes: crisp(150, 620, (c) => { rope(c, [-40, 0, -34, 200, -46, 430], 13, NEAR, r); rope(c, [20, 0, 28, 260, 14, 560], 10, NEAR, r); chain(c, 56, 0, 330, 15, NEAR, r); coil(c, -46, 452, 24, NEAR, r) }, 0.5, 0, 0.9),
+    ropes: crisp(150, 620, (c) => { rope(c, [-40, 0, -34, 200, -46, 430], 13, NEAR, r); rope(c, [20, 0, 28, 260, 14, 560], 10, NEAR, r); chain(c, 56, 0, 330, 15, NEAR, r); coil(c, -46, 452, 24, NEAR, r); lose(c, 90, 190) }, 0.5, 0, 0.9),
     lostbell: crisp(250, 200, (c) => { c.save(); c.rotate(0.32); bell(c, 0, 6, 180, 170, T, r); c.restore(); for (const x of [-92, 84]) { const s = 10 + r() * 6; solid(c, blobPts(x, -s * 0.4, s * 1.5, s, 0.1, r), T, r) } fern(c, 100, 0, 34, T, r) }),
     lamp: crisp(110, 260, (c) => { const p = curve([0, 0, 2, -120, -4, -196, 16, -226, 34, -214]); stroke(c, p, 8 + T.w, T.line, r, 1, 0); stroke(c, p, 7, T.mid, r, 1, 0); solid(c, [-17, 0, -10, -12, 10, -12, 17, 0], T, r); stroke(c, [34, -214, 34, -200], 3, T.line, r, 1, 0); solid(c, bellPts(34, -160, 40, 44), T, r); flat(c, arcPts(34, -158, 15, 5, 0, TAU), 0x26364f) }),
     rest: crisp(230, 150, bench),

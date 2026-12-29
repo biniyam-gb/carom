@@ -14,8 +14,8 @@ import { open, slabs, type Edge } from '../terrain.ts'
 import { MASS, drawDeep, type DeepArt } from './art.ts'
 
 export const Mood = define('The Well', {
-  hush: num(0.62, 0, 1, 0.02, 'Colour taken by the Hush', 'How grey a place is before its bell has rung'),
-  dim: num(0.84, 0.3, 1, 0.02, 'Light left by the Hush'),
+  hush: num(0.34, 0, 1, 0.02, 'Colour taken by the Hush', 'How grey a place is before its bell has rung'),
+  dim: num(0.95, 0.3, 1, 0.02, 'Light left by the Hush'),
   frame: num(0.96, 0, 1, 0.02, 'Black frame in front'),
   edges: num(1, 0, 1, 0.02, 'Dark corners'),
   veil: num(1, 0, 2, 0.05, 'Mist between the layers'),
@@ -28,7 +28,7 @@ const LIGHTS: [number, number, number, number, number][] = [
   [4640, -470, 780, 560, 0.86], [5450, -760, 760, 620, 0.8], [6120, -980, 620, 430, 0.62], [6900, -940, 420, 380, 0.4],
   [7820, -900, 1250, 900, 1.12], [7850, 40, 900, 460, 0.45], [9040, -860, 520, 330, 0.66], [10300, -1180, 1050, 1250, 1.05], [11740, -980, 760, 760, 1.16],
 ]
-const BLACK = 0x050912, DEEP = 0x0d1a30, BLUE = 0x2c4f86, PALE = 0x6d9bd6, CORE = 0xbcdcff
+const BLACK = 0x050a16, DEEP = 0x0d1d3a, BLUE = 0x2a57a0, PALE = 0x72abee, CORE = 0xe2f2ff
 
 export class Deep {
   readonly art: DeepArt
@@ -172,6 +172,8 @@ export class Deep {
       this.sheet(l.mesh, l.depth, 1)
       if (l.veil) this.sheet(l.veil, l.depth + 0.1, bright, Math.sin(this.t * 0.11 + l.depth * 9) * 60)
     }
+    // The heart of each pool lies in front of the distance, so everything there turns to silhouette.
+    for (const [x, y, rx, ry, k] of LIGHTS) if (Math.abs(x - v.x) < v.w * 0.6 + rx) p.sprite(this.art.pool, x, y, (rx * 1.5) / 400, (ry * 1.5) / 400, 0, 0.62 * Math.min(1, k) * bright, mix(0xaecbf2, 0xb8dcff, this.live))
     this.p.grade(0xffffff, 0)
     // Colour comes back for a moment where a sound passes through.
     for (const n of this.rings) {
@@ -249,7 +251,7 @@ function strength(x: number, y: number): number {
 function tone(x: number, y: number): number {
   const k = strength(x, y)
   if (k < 0.12) return mix(BLACK, DEEP, k / 0.12)
-  if (k < 0.45) return mix(DEEP, BLUE, (k - 0.12) / 0.33)
-  if (k < 0.85) return mix(BLUE, PALE, (k - 0.45) / 0.4)
-  return mix(PALE, CORE, (k - 0.85) / 0.4)
+  if (k < 0.42) return mix(DEEP, BLUE, (k - 0.12) / 0.3)
+  if (k < 0.72) return mix(BLUE, PALE, (k - 0.42) / 0.3)
+  return mix(PALE, CORE, (k - 0.72) / 0.34)
 }
