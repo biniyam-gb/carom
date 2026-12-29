@@ -14,12 +14,14 @@ import { spawnEnemy } from './sim/enemies.ts'
 import { startFight } from './sim/fight.ts'
 import { sides, sidesRule } from './lab/sides.ts'
 import { testRoom } from './sim/room.ts'
+import { well } from './level/well.ts'
 import { DT, type EnemyKind, type SimEvent, type World } from './sim/types.ts'
 import { createWorld, step } from './sim/world.ts'
-import { define, flag, groups, num } from './tuning.ts'
+import { choice, define, flag, groups, num } from './tuning.ts'
 import { Ui } from './ui/ui.ts'
 
 const Testing = define('Testing', {
+  pace: choice('calm', { calm: 'Calm', before: 'As before' }, 'Pace', 'Calm: everything runs a little slower, so there is time to look and decide'),
   time: num(1, 0.05, 2, 0.05, 'Time', 'Slows down or speeds up everything'),
   circles: flag(false, 'Show hit circles', 'Red: where an enemy can be hit. Blue: how close an attack must come to a ball'),
 })
@@ -28,6 +30,10 @@ const Testing = define('Testing', {
 const FIRST = ['Movement', 'Ball hits', 'Rules', 'Testing']
 const place = (name: string): number => (FIRST.indexOf(name) + 1 || FIRST.length + 1)
 groups.sort((a, b) => place(a.name) - place(b.name))
+
+/** The story, or the room for trying things out. */
+const STORY = !!import.meta.env.VITE_STORY
+const PACE = { calm: 0.86, before: 1 }
 
 const canvas = document.getElementById('screen') as HTMLCanvasElement
 const painter = createPainter(canvas)
@@ -39,8 +45,8 @@ let seed = 1
 let lines: ReturnType<typeof sides.start>
 let owed = 0 // simulated seconds still to be stepped
 
-function start(at?: { x: number; y: number }): void {
-  world = createWorld(testRoom(SIDES), seed++, at, settings.level)
+function start(at?: { x: number; y: number }, fresh = false): void {
+  world = createWorld(STORY ? well() : testRoom(SIDES), seed++, at, settings.level, fresh)
   if (SIDES) { lines = sides.start(world); world.rule = sidesRule(lines) }
   owed = 0
   input.clear()
@@ -66,19 +72,30 @@ const ui = new Ui({
   onSettings: () => resize(),
   sound: (name) => audio.ui(name),
   debug: [
-    { label: 'Move', run: () => goTo(300) },
-    { label: 'Cross', run: () => goTo(1380) },
-    { label: 'Climb', run: () => goTo(3960) },
-    { label: 'Bank', run: () => goTo(7160) },
-    { label: 'Squeeze', run: () => goTo(7860, -430) },
-    { label: 'Parry', run: () => goTo(8740) },
-    { label: 'Arena', run: () => goTo(9960) },
-    { label: 'Start a fight', run: () => { if (world.balls[0].x < 9520) goTo(9960); startFight(world) } },
-    { label: 'Add dummy', run: () => add('dummy') },
-    { label: 'Add spitter', run: () => add('spitter') },
-    { label: 'Add ram', run: () => add('ram') },
-    { label: 'Add shell', run: () => add('shell') },
-    { label: 'Add wisp', run: () => add('wisp') },
+    ...(STORY ? [
+      { label: 'Beginning', run: () => start(undefined, true) },
+      { label: 'Silt halls', run: () => goTo(1700) },
+      { label: 'Stair', run: () => goTo(4260, -130) },
+      { label: 'Winder', run: () => goTo(5900, -690) },
+      { label: 'Gallery', run: () => goTo(6900, -690) },
+      { label: 'Old Wick', run: () => goTo(8900, -690) },
+      { label: 'Longshanks', run: () => goTo(9380, -690) },
+      { label: 'The bell', run: () => goTo(11400, -690) },
+    ] : [
+      { label: 'Move', run: () => goTo(300) },
+      { label: 'Cross', run: () => goTo(1380) },
+      { label: 'Climb', run: () => goTo(3960) },
+      { label: 'Bank', run: () => goTo(7160) },
+      { label: 'Squeeze', run: () => goTo(7860, -430) },
+      { label: 'Parry', run: () => goTo(8740) },
+      { label: 'Arena', run: () => goTo(9960) },
+      { label: 'Start a fight', run: () => { if (world.balls[0].x < 9520) goTo(9960); startFight(world) } },
+      { label: 'Add dummy', run: () => add('dummy') },
+      { label: 'Add spitter', run: () => add('spitter') },
+      { label: 'Add ram', run: () => add('ram') },
+      { label: 'Add shell', run: () => add('shell') },
+      { label: 'Add wisp', run: () => add('wisp') },
+    ]),
     { label: 'Remove enemies', run: () => { world.enemies.length = world.shots.length = 0 } },
     { label: 'Hurt Ink', run: () => hurt(world, 0, world.balls[0].x, world.balls[0].y, 0, -1, 'the debug menu') },
     { label: 'Hurt Chalk', run: () => hurt(world, 1, world.balls[1].x, world.balls[1].y, 0, -1, 'the debug menu') },
@@ -118,7 +135,7 @@ function frame(now: number): void {
     a.invincible = settings.invincible
     a.aim = settings.aim
     a.slowTelegraphs = settings.slowTelegraphs
-    owed += dt * ui.pace * settings.speed * Testing.time * (settings.slowMotion && world.slow.t > 0 ? world.slow.scale : 1)
+    owed += dt * ui.pace * settings.speed * Testing.time * PACE[Testing.pace] * (settings.slowMotion && world.slow.t > 0 ? world.slow.scale : 1)
     if (owed > DT * 14) owed = DT * 14
     // Presses are only collected when a step is about to use them, so slow motion cannot lose one.
     let presses = owed >= DT ? input.drain() : null
@@ -167,9 +184,9 @@ resize()
 // Switching between versions keeps the place, so the same spot can be compared.
 const PLACE = 'carom.place.2', kept = sessionStorage.getItem(PLACE)
 sessionStorage.removeItem(PLACE)
-start(kept ? JSON.parse(kept) as { x: number; y: number } : undefined)
+start(kept ? JSON.parse(kept) as { x: number; y: number } : undefined, !kept)
 addEventListener('carom:switch', () => sessionStorage.setItem(PLACE, JSON.stringify(world.spawn)))
 document.getElementById('boot')?.remove()
 void audio.load()
-if (import.meta.env.DEV) Object.assign(window, { carom: { get world() { return world }, camera, goTo, settings, scene, input, audio } })
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('look')) Object.assign(window, { carom: { get world() { return world }, camera, goTo, settings, scene, input, audio } })
 requestAnimationFrame((t) => { last = t; frame(t) })

@@ -4,7 +4,10 @@ import { BALL_R, lateClash, makeBall, pressJump, pressStrike, stepBalls } from '
 import { Rules, heal, wake } from './combat.ts'
 import { spawnEnemy, stepEnemies, stepShots } from './enemies.ts'
 import { startFight, stepFight } from './fight.ts'
+import { makeGiant, stepGiant } from './giant.ts'
 import { easeOf } from './level.ts'
+import { hearStep } from './noise.ts'
+import { stepRest, stepStory } from './story.ts'
 import type { Room } from './room.ts'
 import { stepStyle } from './style.ts'
 import { DT, type Press, type World } from './types.ts'
@@ -20,13 +23,13 @@ function seeded(seed: number): () => number {
 }
 
 /** Starts at the last lit checkpoint when given one, with everything else fresh. */
-export function createWorld(room: Room, seed = 1, at?: { x: number; y: number }, level: World['assist']['level'] = 'normal'): World {
+export function createWorld(room: Room, seed = 1, at?: { x: number; y: number }, level: World['assist']['level'] = 'normal', fresh = false): World {
   const p = at ?? room.spawn
   const w: World = {
     t: 0, tick: 0, rand: seeded(seed),
     balls: [makeBall(0, p.x - 45, p.y - BALL_R), makeBall(1, p.x + 45, p.y - BALL_R)],
     enemies: [], shots: [], solids: room.solids,
-    bells: room.bells.map((b) => ({ ...b, r: 34, t: 99 })),
+    bells: room.bells.map((b) => ({ r: 34, ...b, t: 99 })),
     checkpoints: room.checkpoints.map((c) => ({ ...c, lit: !!at && c.x <= at.x })),
     signs: room.signs.map((s) => ({ ...s, seen: 0 })),
     events: [], freeze: 0, slow: { scale: 1, t: 0 },
@@ -34,15 +37,27 @@ export function createWorld(room: Room, seed = 1, at?: { x: number; y: number },
     fight: { on: false, wave: 0, waves: 0, left: 0, restT: 0, intensity: 0 },
     bounds: room.bounds, spawn: { ...p }, over: null,
     assist: { invincible: false, aim: true, slowTelegraphs: false, level }, nextId: 1, fresh: null, rule: null,
+    place: room.place ?? 'test', awake: 0, noises: [], decor: room.decor ?? [], giant: null, resonance: 0, resting: 0,
+    tales: (room.tales ?? []).map((t) => ({ who: '', ...t, near: false, t: 0, told: false })),
+    opening: fresh && room.place === 'well' ? { t: 0 } : null, silent: fresh && room.place === 'well',
     held: { on: false, orders: [{ jump: false, strike: false }, { jump: false, strike: false }] }, whirl: null,
   }
   for (const b of w.balls) b.hp = b.maxHp = Math.max(1, easeOf(w).pips + Rules.pips)
   for (const e of room.enemies) spawnEnemy(w, e.kind, e.x, e.y)
+  if (room.giant) makeGiant(w, room.giant)
   w.events.length = 0
   return w
 }
 
 export function step(w: World, presses: Press[]): void {
+  if (w.opening) {
+    // The first lines, over black. Any key goes on.
+    w.opening.t += DT
+    if (w.opening.t < OPENING && !(presses.length && w.opening.t > 0.4)) return
+    w.opening = null
+    w.events.push({ type: 'opening', over: true })
+    return
+  }
   // Presses count even while time stands still, so nothing is ever swallowed by a hitstop.
   for (const p of presses) {
     if (p === 'freeze') { hold(w, !w.held.on); continue }
@@ -68,17 +83,24 @@ export function step(w: World, presses: Press[]): void {
     ;(w.rule ?? stepBalls)(w)
     stepEnemies(w)
     stepShots(w)
+    if (w.giant) stepGiant(w)
     stepFight(w)
     places(w)
+    stepRest(w, from)
+    stepStory(w, from)
+    hearStep(w, from)
   }
-  for (let i = from; i < w.events.length; i++) if (w.events[i]!.type === 'bell' && !w.fight.on) { startFight(w); break }
-  stepStyle(w, from)
+  for (let i = from; i < w.events.length; i++) if (w.events[i]!.type === 'bell' && !w.fight.on && w.place === 'test') { startFight(w); break }
+  if (w.place === 'test') stepStyle(w, from) // the story keeps no score
   // Slow motion and the wait for a retry run on real time, so slowing the world does not stretch them.
   const real = w.slow.t > 0 ? DT / w.slow.scale : DT
   w.slow.t = Math.max(0, w.slow.t - real)
   if (w.slow.t === 0) w.slow.scale = 1
   if (w.over && (w.over.t += real) >= Rules.retry && !w.events.some((e) => e.type === 'retry')) w.events.push({ type: 'retry' })
 }
+
+/** Seconds of the opening, long enough to read three short lines. */
+export const OPENING = 11
 
 function places(w: World): void {
   for (const s of w.signs) if (w.balls.some((b) => b.x > s.x && b.x < s.x + s.w && b.y > s.y && b.y < s.y + s.h)) s.seen += DT

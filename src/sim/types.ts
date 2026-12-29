@@ -54,8 +54,14 @@ export interface Ball {
   from: { x: number; y: number } // where its last launch began
 }
 
+/**
+ * The second line are the hushed of the Well (BESTIARY.md). knee and head are the parts of the giant that can
+ * be hit: they are ordinary circles for the balls, but its skeleton moves them.
+ */
 export type EnemyKind = 'dummy' | 'spitter' | 'ram' | 'shell' | 'wisp'
-export type EnemyAct = 'idle' | 'move' | 'windup' | 'attack' | 'recover' | 'stagger' | 'spawn' | 'dead'
+  | 'dredger' | 'winder' | 'listener' | 'knee' | 'head'
+/** work: doing its old job, undisturbed. listen: heard something and turns to it. sleep: beaten, or its bell has rung. */
+export type EnemyAct = 'idle' | 'move' | 'windup' | 'attack' | 'recover' | 'stagger' | 'spawn' | 'dead' | 'work' | 'listen' | 'sleep'
 
 export interface Enemy {
   id: number
@@ -103,7 +109,34 @@ export interface Solid {
   hp: number // crates
 }
 
-export interface Bell { x: number; y: number; r: number; t: number } // t: seconds since it was rung
+/** great: the bell of a place. Only both balls striking together ring it, and then the place wakes. t: seconds since it was rung. */
+export interface Bell { x: number; y: number; r: number; t: number; great?: boolean }
+/** Something that could be heard: where, how far it carries, how loud it was (0..1), and how long ago. */
+export interface Noise { x: number; y: number; reach: number; loud: number; t: number }
+/** Things that belong to a place and its story but never touch anything. What each looks like is up to the drawing. */
+export type DecorKind = 'wheel' | 'buckets' | 'pump' | 'ropes' | 'lostbell' | 'lamp' | 'rest' | 'carving' | 'shaft' | 'forks'
+  | 'cart' | 'silt' | 'pit' | 'statue' | 'pipes' | 'cage' | 'wick' | 'bones' | 'door' | 'water'
+export interface Decor { kind: DecorKind; x: number; y: number; size: number; flip: boolean; w?: number }
+/** A piece of the story. place: its name, once. carved: a line on a wall. talk: somebody speaks while a ball is near. */
+export interface Tale { x: number; y: number; w: number; h: number; kind: 'place' | 'carved' | 'talk'; who: string; lines: string[]; near: boolean; t: number; told: boolean }
+
+/** The joints of the giant, two numbers each, in this order in its pose. L and R are its left and right on screen. */
+export const JOINTS = ['hip', 'kneeL', 'footL', 'kneeR', 'footR', 'neck', 'head', 'elbowL', 'handL', 'elbowR', 'handR', 'bucket'] as const
+export type Joint = (typeof JOINTS)[number]
+export type GiantAct = 'asleep' | 'waking' | 'stand' | 'step' | 'stamp' | 'swing' | 'sway' | 'fall' | 'down' | 'rise' | 'stuck' | 'blind' | 'yield' | 'rest'
+export interface Giant {
+  act: GiantAct
+  actT: number; actDur: number
+  pose: number[]; prev: number[] // JOINTS, now and one step ago
+  lean: number // radians the body tilts, positive to the right
+  dizzy: number // 0..1, after a knee gave way
+  buckle: [number, number] // left and right: seconds this knee still gives way
+  worn: [number, number] // 0..1, how badly each leg has been beaten. It limps on the worse one
+  guard: 0 | 1 | -1 // the knee it holds a hand over
+  lantern: boolean // false in the second half: it only goes by sound
+  aimX: number; aimY: number // where the foot or the bucket will come down
+  hp: number; maxHp: number
+}
 export interface Checkpoint { x: number; y: number; lit: boolean }
 /** A prompt that shows while a ball is inside. {inkJump} and friends become the bound key or button. */
 export interface Sign { x: number; y: number; w: number; h: number; text: string; seen: number }
@@ -133,6 +166,18 @@ export interface World {
   bells: Bell[]
   checkpoints: Checkpoint[]
   signs: Sign[]
+  place: 'test' | 'well'
+  awake: number // 0: the Hush lies on this place. Rises to 1 after its bell has rung
+  noises: Noise[] // the last few seconds of sound
+  decor: Decor[]
+  tales: Tale[]
+  giant: Giant | null
+  /** Filled by hitting, spent by resting: lying still beside each other turns it into health. 0..1 */
+  resonance: number
+  resting: number // 0..1, how far the current rest has come
+  /** The first lines of the story, over black. t: seconds. null: over, or not a new game. */
+  opening: { t: number } | null
+  silent: boolean // nothing has made a sound yet: true until the first strike of a new game
   events: SimEvent[] // filled by steps, emptied by the game loop once a frame
   freeze: number // seconds of hitstop left; nothing moves meanwhile
   slow: { scale: number; t: number } // slow motion and how many real seconds are left of it
@@ -203,6 +248,17 @@ export type SimEvent =
   | { type: 'rallyEnd'; count: number }
   /** a special move (see moves.ts). ball -1: both. n: how many in a row, or for a shock how many it hit. */
   | { type: 'move'; name: MoveName; ball: BallId | -1; x: number; y: number; dx: number; dy: number; n: number }
+  | { type: 'noise'; x: number; y: number; reach: number; loud: number }
+  | { type: 'heard'; enemy: number; kind: EnemyKind; x: number; y: number } // it turns to a noise
+  /** a part of a body gave way. what: bucket, crank, ears, knee, both (knees), lantern, pump. */
+  | { type: 'part'; what: string; enemy: number; x: number; y: number; dx: number; dy: number }
+  | { type: 'giant'; act: GiantAct; x: number; y: number }
+  | { type: 'sleep'; enemy: number; kind: EnemyKind; x: number; y: number } // beaten: it remembers, and lies down
+  | { type: 'tale'; tale: number } // index into w.tales
+  | { type: 'opening'; over: boolean }
+  | { type: 'firstSound' } // the very first strike of a new game
+  | { type: 'wakeUp'; x: number; y: number } // the great bell has rung; w.awake now rises
+  | { type: 'rest'; on: boolean } // both lie still and begin to heal, or were disturbed
   | { type: 'hold'; on: boolean } // time was stopped or let go
   | { type: 'order'; ball: BallId; what: 'jump' | 'strike'; on: boolean } // given or taken back while time stands still
 

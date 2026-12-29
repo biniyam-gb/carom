@@ -1,24 +1,32 @@
 // The greybox test room, left to right: move, cross, climb, bank, squeeze, parry, fight.
 // The floor is y = 0 and up is negative. Marks on the walls are 100 units apart.
 
-import type { EnemyKind, Solid, SolidKind } from './types.ts'
+import type { Decor, DecorKind, EnemyKind, Solid, SolidKind } from './types.ts'
 
 export interface Room {
   solids: Solid[]
   enemies: { kind: EnemyKind; x: number; y: number }[]
-  bells: { x: number; y: number }[]
+  bells: { x: number; y: number; r?: number; great?: boolean }[]
   checkpoints: { x: number; y: number }[]
   signs: { x: number; y: number; w: number; h: number; text: string }[]
   bounds: { x0: number; y0: number; x1: number; y1: number }
   spawn: { x: number; y: number }
+  place?: 'test' | 'well'
+  decor?: Decor[]
+  tales?: { x: number; y: number; w: number; h: number; kind: 'place' | 'carved' | 'talk'; who?: string; lines: string[] }[]
+  /** Where the giant stands and works, and the walls of its room. */
+  giant?: { x: number; y: number; x0: number; x1: number }
 }
 
+export const decor = (kind: DecorKind, x: number, y: number, size = 1, flip = false, w?: number): Decor => ({ kind, x, y, size, flip, w })
+
 let id = 0
-function poly(kind: SolidKind, ...pts: number[]): Solid {
+export const restart = (): void => { id = 0 }
+export function poly(kind: SolidKind, ...pts: number[]): Solid {
   const xs = pts.filter((_, i) => i % 2 === 0), ys = pts.filter((_, i) => i % 2 === 1)
   return { id: ++id, kind, pts, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys), on: kind !== 'gate', hp: 1 }
 }
-const box = (x0: number, y0: number, x1: number, y1: number, kind: SolidKind = 'solid'): Solid => poly(kind, x0, y0, x1, y0, x1, y1, x0, y1)
+export const box = (x0: number, y0: number, x1: number, y1: number, kind: SolidKind = 'solid'): Solid => poly(kind, x0, y0, x1, y0, x1, y1, x0, y1)
 
 const DEEP = 700, TOP = -1500, END = 11260
 
