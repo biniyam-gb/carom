@@ -1,6 +1,6 @@
-// Ink and Chalk as they look in the Well: two halves of one bell clapper that became rubber. Simple
-// shapes, because they have to be read at the size of a thumbnail: a pale rim round the black one, a dark
-// one round the white one, and eyes that do all the talking.
+// Ink and Chalk as they look in the story: two halves of one bell clapper that became rubber. Each half kept
+// one eye. Alone they look a little lost; side by side they are a face. Each is the negative of the other:
+// a white eye in black rubber, a black eye in white.
 
 import type { Ball, BallId, SimEvent, World } from '../../sim/types.ts'
 import type { Sprite, View } from '../api.ts'
@@ -10,7 +10,7 @@ import type { FullPainter } from '../painter.ts'
 import { stroke } from './motifs.ts'
 
 const R = 26
-interface Set { body: Sprite; dull: Sprite; seam: Sprite; light: Sprite; eye: Sprite; shut: Sprite; wince: Sprite }
+interface Set { body: Sprite; dull: Sprite; seam: Sprite; light: Sprite; eye: Sprite; pupil: Sprite; lid: Sprite; wince: Sprite }
 
 export class Heroes {
   private readonly sets: [Set, Set]
@@ -20,21 +20,22 @@ export class Heroes {
   constructor(p: FullPainter) {
     const at = new Atlas(1024), r = rng(5)
     const one = (id: BallId): Set => {
-      const ink = id === 0, fill = ink ? 0x0a0c14 : 0xf6f8ff, rim = ink ? 0xe9f1ff : 0x0a0f1c, add = (w: number, h: number, d: (c: Ctx) => void): Sprite => at.add(w, h, 3, d)
+      const ink = id === 0, fill = ink ? 0x0e0912 : 0xfff6e6, rim = ink ? 0xffe9c8 : 0x140a14, add = (w: number, h: number, d: (c: Ctx) => void): Sprite => at.add(w, h, 3, d)
       const body = (dull: boolean) => (c: Ctx): void => {
         flat(c, blobPts(0, 0, R + 2.6, R + 2.6, 0.006, r), rim, dull && ink ? 0.55 : 1)
-        flat(c, blobPts(0, 0, R - (ink ? 0.2 : 1.2), R - (ink ? 0.2 : 1.2), 0.006, r), dull ? (ink ? 0x2a3142 : 0xa6b0c4) : fill)
-        inside(c, blobPts(0, 0, R - 1, R - 1, 0, r), () => { const g = c.createRadialGradient(-7, -9, 4, 0, 0, R + 2); if (ink) { g.addColorStop(0, 'rgba(74,92,130,.5)'); g.addColorStop(1, 'rgba(10,12,20,0)') } else { g.addColorStop(0.45, 'rgba(150,170,205,0)'); g.addColorStop(1, 'rgba(110,132,175,.62)') } c.fillStyle = g; c.fillRect(-30, -30, 60, 60) })
+        flat(c, blobPts(0, 0, R - (ink ? 0.2 : 1.2), R - (ink ? 0.2 : 1.2), 0.006, r), dull ? (ink ? 0x3a2a3a : 0xb39c98) : fill)
+        inside(c, blobPts(0, 0, R - 1, R - 1, 0, r), () => { const g = c.createRadialGradient(-7, -9, 4, 0, 0, R + 2); if (ink) { g.addColorStop(0, 'rgba(132,84,96,.5)'); g.addColorStop(1, 'rgba(14,9,18,0)') } else { g.addColorStop(0.45, 'rgba(190,130,120,0)'); g.addColorStop(1, 'rgba(160,92,96,.66)') } c.fillStyle = g; c.fillRect(-30, -30, 60, 60) })
       }
-      const line = ink ? 0x55688c : 0x8d9dbb, dark = ink ? 0xffffff : 0x0a0d16
+      const line = ink ? 0x7a5560 : 0xb9928a, ball = ink ? 0xfff6e6 : 0x140a14, core = ink ? 0x140a14 : 0xfff6e6
       return {
         body: add(66, 66, body(false)), dull: add(66, 66, body(true)),
         // Two seams of the mould and the broken edge where the other half once was.
         seam: add(56, 56, (c) => inside(c, blobPts(0, 0, R - 2, R - 2, 0, r), () => { for (const s of [-1, 1]) stroke(c, arcPts(s * 33, 0, 23, 23, s < 0 ? -0.95 : Math.PI - 0.95, s < 0 ? 0.95 : Math.PI + 0.95), 2, line, r, 0.85, 0.1); stroke(c, [-9, 17, -4, 21, 1, 16.5, 6, 20.5, 10, 17], 2, line, r, 0.8, 0.1) })),
         light: add(56, 56, (c) => { stroke(c, arcPts(0, 0, 19, 19, -2.75, -1.75), ink ? 3.4 : 3, 0xffffff, r, ink ? 0.62 : 0.95, 0.5); flat(c, blobPts(-3, -20, 2, 1.7, 0.05, r), 0xffffff, ink ? 0.7 : 1) }),
-        eye: add(18, 24, (c) => flat(c, blobPts(0, 0, 5.4, 8.6, 0.02, r), dark)),
-        shut: add(20, 12, (c) => stroke(c, arcPts(0, -4, 6.4, 6.4, 0.5, Math.PI - 0.5), 3, dark, r, 1, 0.3)),
-        wince: add(20, 20, (c) => { stroke(c, [-5, -5.5, 4, 0, -5, 5.5], 3.2, dark, r, 1, 0.2) }),
+        eye: add(32, 36, (c) => { flat(c, blobPts(0, 0, 12, 13.6, 0.012, r), ball); inside(c, blobPts(0, 0, 12, 13.6, 0.012, r), () => { const g = c.createLinearGradient(0, -14, 0, 4); g.addColorStop(0, ink ? 'rgba(150,96,100,.5)' : 'rgba(120,70,84,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(-14, -15, 28, 20) }) }),
+        pupil: add(18, 20, (c) => { flat(c, blobPts(0, 0, 5.4, 6.6, 0.015, r), core); flat(c, blobPts(-1.9, -2.5, 1.7, 1.9, 0, r), ball) }),
+        lid: add(34, 16, (c) => stroke(c, arcPts(0, -8, 12.5, 12.5, 0.42, Math.PI - 0.42), 3.6, ball, r, 1, 0.3)),
+        wince: add(30, 26, (c) => { stroke(c, [-8, -8, 6, 0, -8, 8], 4, ball, r, 1, 0.2) }),
       }
     }
     this.sets = [one(0), one(1)]
@@ -97,20 +98,20 @@ class Hero {
     if (b.inv > 0 && b.inv < 0.97 && Math.floor(b.inv * 12) % 2 === 0) return
     const x = lerp(b.px, b.x, a), y = lerp(b.py, b.y, a) + this.droop * 5, q = this.q, turn = Math.atan2(q.ay, q.ax), an = lerp(b.pangle, b.angle, a)
     const along = q.along * (1 + this.droop * 0.12), across = q.across * (1 - this.droop * 0.2)
-    if (b.mode === 'hot') p.glow(x, y, 86, 0xcfe4ff, 0.3 * clamp01(1.3 - b.modeT))
-    if (b.parryT > 0) p.ring(x, y, R + 12, 2.6, 0xe6f3ff, 0.9)
+    if (b.mode === 'hot') p.glow(x, y, 86, 0xffc27a, 0.3 * clamp01(1.3 - b.modeT))
+    if (b.parryT > 0) p.ring(x, y, R + 12, 2.6, 0xfff0d0, 0.9)
     p.sprite(s.body, x, y, along, across, turn)
     // Spent: the strength has gone out of the rubber until it touches something again.
     const dull = Math.max(this.hush * 0.62, this.droop)
     if (dull > 0.02) p.sprite(s.dull, x, y, along, across, turn, dull)
     p.sprite(s.seam, x, y, q.reach(1, 0), q.reach(0, 1), an, 0.9)
     p.sprite(s.light, x, y, q.reach(1, 0), q.reach(0, 1), 0, 1 - dull * 0.6)
-    const ex = this.lookX, ey = this.lookY + 1, gap = 8.2 - Math.abs(ex) * 0.22, tall = b.mode === 'seek' ? 0.72 : b.mode === 'hot' ? 1.16 : 1 - this.droop * 0.5
-    for (const side of [-1, 1]) {
-      const px = x + (ex + side * gap) * q.reach(1, 0), py = y + ey * q.reach(0, 1), far = 1 - Math.max(0, side * ex) * 0.02
-      if (this.pain > 0.05) p.sprite(s.wince, px, py, side < 0 ? 1 : -1, 1)
-      else if (this.blink > 0 && b.mode === 'free') p.sprite(s.shut, px, py)
-      else p.sprite(s.eye, px, py, far * (b.mode === 'seek' ? 1.08 : 1), tall)
-    }
+    // The eye slides over the ball as if it were painted on the front of it; the pupil goes a little further.
+    const wx = q.reach(1, 0), wy = q.reach(0, 1), ex = x + this.lookX * 0.95 * wx, ey = y + this.lookY * 0.95 * wy, side = clamp(1 - Math.abs(this.lookX) * 0.018, 0.8, 1)
+    if (this.pain > 0.05) { p.sprite(s.wince, ex, ey, this.lookX < 0 ? 1 : -1, 1); return }
+    const open = (this.blink > 0 && b.mode === 'free' ? 0 : 1) * (b.mode === 'seek' ? 0.58 : b.mode === 'hot' ? 1.1 : 1) * (1 - this.droop * 0.72)
+    if (open < 0.12) { p.sprite(s.lid, ex, ey + 5); return }
+    p.sprite(s.eye, ex, ey, side * wx, open * wy)
+    p.sprite(s.pupil, ex + this.lookX * 0.62, ey + this.lookY * 0.62, (b.mode === 'hot' ? 0.72 : 1) * side, (b.mode === 'hot' ? 0.72 : 1) * Math.min(1, open * 1.1))
   }
 }

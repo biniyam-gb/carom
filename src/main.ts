@@ -40,6 +40,7 @@ if (STORY) Object.assign(Cam, { calm: 1.16, fight: 1.02, follow: 0.62, in: 2.2, 
 const canvas = document.getElementById('screen') as HTMLCanvasElement
 const painter = createPainter(canvas)
 const scene = new Scene(), camera = new Camera(), effects = new Effects(scene), hud = new Hud(), quiet = new Quiet()
+quiet.figures = () => scene.figures
 const audio = new Audio(), input = new Input()
 
 let world: World

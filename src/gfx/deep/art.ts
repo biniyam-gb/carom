@@ -8,20 +8,22 @@ import { arch, bell, bellPts, chain, coil, column, fern, fork, ground, hanging, 
 
 const TAU = Math.PI * 2
 
-// The Well is one blue. Far things are close to the colour of the mist and nearly without contrast; near
-// things are almost black. Only the layer one plays on has light edges.
-export const MASS = 0x04070d
-const FAR: Tone = { hi: 0x5a86c6, mid: 0x4872b2, lo: 0x3b62a0, line: 0x335690, rim: 0x86b2ea, w: 4 }
-const MID: Tone = { hi: 0x2c5088, mid: 0x203e70, lo: 0x19335f, line: 0x11264a, rim: 0x5186c8, w: 5 }
-const NEAR: Tone = { hi: 0x18305a, mid: 0x102243, lo: 0x0a1730, line: 0x050b18, rim: 0x3a689f, w: 5 }
-export const PLAY: Tone = { hi: 0x5876a4, mid: 0x2f4669, lo: 0x121e32, line: 0x03050a, rim: 0xc6e0ff, w: 4.8 }
-const BLACK: Tone = { hi: 0x05080f, mid: 0x04060c, lo: 0x030509, line: 0x020306, rim: 0x0d1626, w: 5 }
+// Vesper means evening. The light down here is the last light of a day that never ended: gold where it is
+// strongest, then rose, then plum, then a black that is still warm. Far things are close to the colour of
+// the haze; only the layer one plays on has light edges, and those are bronze.
+export const MASS = 0x0a060d
+const FAR: Tone = { hi: 0xd98a63, mid: 0xc4745a, lo: 0xa85a55, line: 0x964e52, rim: 0xf4b585, w: 4, etch: 0 }
+const MID: Tone = { hi: 0x97484f, mid: 0x7a364a, lo: 0x5e2842, line: 0x441c37, rim: 0xd97f5d, w: 5, etch: 0.35 }
+const NEAR: Tone = { hi: 0x54243f, mid: 0x3a1833, lo: 0x260f26, line: 0x140816, rim: 0xb65f4c, w: 5, etch: 0.8 }
+export const PLAY: Tone = { hi: 0xa9724e, mid: 0x5f3a3a, lo: 0x271526, line: 0x0b060e, rim: 0xffd99a, w: 4.4, etch: 1 }
+const BLACK: Tone = { hi: 0x0c0710, mid: 0x0a060e, lo: 0x08040b, line: 0x07040a, rim: 0x1d1020, w: 5, etch: 0 }
 
 export interface DeepArt {
   top: Sprite[]; wall: Sprite[]; hang: Sprite[]; ledge: Sprite[]
   far: Sprite[]; mid: Sprite[]; near: Sprite[]; low: Sprite[]; over: Sprite[]
   mist: Sprite[]; pool: Sprite; beam: Sprite; mote: Sprite; edge: Sprite; flame: Sprite
   decor: Record<DecorKind, Sprite>
+  figures: Sprite[]
   bell: Sprite; tongue: Sprite; gate: Sprite; crate: Sprite; crank: Sprite
 }
 
@@ -70,7 +72,7 @@ export function drawDeep(a: Atlas): DeepArt {
     soft(620, 860, 0.62, 1.8, (c) => { arch(c, 0, 0, 330, 560, 70, NEAR, r); rope(c, [-60, -480, -52, -330, -62, -190], 15, NEAR, r); solid(c, blobPts(-62, -170, 24, 30, 0.05, r), NEAR, r); fade(c, 400, -130, 0) }),
     soft(230, 1000, 0.62, 1.8, (c) => { column(c, 0, 0, 130, 960, NEAR, r); fade(c, 160, -160, 0) }),
     soft(560, 560, 0.62, 1.8, (c) => { wheel(c, 0, -250, 240, NEAR, r, 8, 2); fern(c, -200, 0, 90, NEAR, r); fern(c, 190, 0, 70, NEAR, r); fade(c, 320, -110, 0) }),
-    soft(520, 420, 0.62, 1.8, (c) => { for (let i = 0; i < 6; i++) { const x = -220 + i * 88; stroke(c, [x, 0, x, -190], 12, NEAR.line, r, 1, 0); fork(c, x, -176, 62, NEAR, r) } stroke(c, curve([-240, -120, 0, -96, 240, -122]), 13, NEAR.line, r, 1, 0); stroke(c, curve([-240, -40, 0, -52, 240, -42]), 13, NEAR.line, r, 1, 0); fade(c, 320, -70, 0) }),
+    soft(520, 420, 0.62, 1.8, (c) => { for (let i = 0; i < 6; i++) { const x = -220 + i * 88; stroke(c, [x, 0, x, -190], 12, NEAR.line, r, 1, 0); fork(c, x, -150, 120, NEAR, r) } stroke(c, curve([-240, -120, 0, -96, 240, -122]), 13, NEAR.line, r, 1, 0); stroke(c, curve([-240, -40, 0, -52, 240, -42]), 13, NEAR.line, r, 1, 0); fade(c, 320, -70, 0) }),
     soft(420, 980, 0.62, 1.8, (c) => { rope(c, [-120, 0, -110, 300, -126, 640], 20, NEAR, r); chain(c, 30, 0, 780, 22, NEAR, r); bell(c, -126, 780, 120, 150, NEAR, r); rope(c, [140, 0, 150, 240, 138, 470], 15, NEAR, r); lose(c, 240, 230) }, 0.5, 0),
   ]
   // The black frame in front: soft enough to be seen past.
@@ -113,22 +115,28 @@ export function drawDeep(a: Atlas): DeepArt {
   const T = PLAY
   const bench = (c: Ctx): void => {
     // A seat hung from two forks, with a small bell to sit under.
-    for (const x of [-78, 78]) { stroke(c, [x, 0, x * 0.97, -84], 9 + T.w, T.line, r, 1, 0); stroke(c, [x, 0, x * 0.97, -84], 8, T.mid, r, 1, 0); fork(c, x * 0.97, -80, 46, T, r) }
+    for (const x of [-78, 78]) { stroke(c, [x, 0, x * 0.97, -84], 9 + T.w, T.line, r, 1, 0); stroke(c, [x, 0, x * 0.97, -84], 8, T.mid, r, 1, 0); fork(c, x * 0.97, -78, 66, T, r) }
     rope(c, [-74, -92, 0, -74, 74, -92], 6, T, r)
     bell(c, 0, -46, 30, 34, T, r)
     solid(c, curve([-92, -30, 0, -25, 92, -30, 94, -17, 0, -11, -94, -17], true, 4), T, r)
   }
   const plate = (c: Ctx): void => {
-    solid(c, curve([-120, -8, -112, -122, -60, -146, 0, -152, 62, -145, 114, -120, 120, -8], true, 5), { ...T, hi: T.mid, mid: T.lo, rim: 0x6c8bb5 }, r)
+    solid(c, curve([-120, -8, -112, -122, -60, -146, 0, -152, 62, -145, 114, -120, 120, -8], true, 5), { ...T, hi: T.mid, mid: T.lo, rim: 0xe0a873 }, r)
     for (let k = 0; k < 4; k++) for (let x = -84 + (k % 2) * 8; x < 76; ) { const w = 7 + r() * 17, y = -112 + k * 24; stroke(c, curve([x, y, x + w * 0.35, y - 9 * (r() - 0.3), x + w * 0.7, y + 6 * r(), x + w, y - 4 * r()]), 2.3, T.rim, r, 0.75, 0.3); x += w + 7 }
   }
+  /** Somebody who could not bear it, holding both ears. The robe has the shape every robe had here. */
   const statue = (c: Ctx): void => {
-    solid(c, [-62, 0, -54, -36, 54, -36, 62, 0], T, r); solid(c, [-44, -36, -40, -54, 40, -54, 44, -36], T, r)
-    // Somebody holding both hands over their ears. The face has worn away.
-    solid(c, curve([-38, -54, -44, -120, -30, -178, 0, -190, 30, -178, 44, -120, 38, -54], true, 5), T, r)
-    for (let i = 0; i < 4; i++) stroke(c, curve([-24 + i * 15, -58, -28 + i * 17, -110, -14 + i * 9, -164]), 2.4, T.line, r, 0.8, 0.3)
-    solid(c, blobPts(0, -214, 30, 34, 0.03, r), T, r)
-    for (const s of [-1, 1]) { const p = curve([s * 32, -166, s * 62, -186, s * 50, -222, s * 28, -220], false, 3); stroke(c, p, 15 + T.w, T.line, r, 1, 0); stroke(c, p, 14, T.mid, r, 1, 0) }
+    solid(c, [-66, 0, -60, -30, 60, -30, 66, 0], T, r)
+    solid(c, bellPts(0, -30, 116, 150), T, r)
+    for (const x of [-24, 2, 26]) stroke(c, curve([x * 0.4, -168, x * 0.7, -110, x * 1.2, -40]), 2.6, T.line, r, 0.8, 0.3)
+    solid(c, blobPts(0, -196, 26, 31, 0.02, r), T, r)
+    // Bowed head, eyes shut.
+    for (const e of [-1, 1]) stroke(c, arcPts(e * 9 + 1, -196, 5.5, 4, 0.3, Math.PI - 0.3), 2.6, T.line, r, 1, 0.2)
+    for (const e of [-1, 1]) {
+      const p = curve([e * 25, -150, e * 55, -138, e * 60, -158, e * 31, -196], false, 3)
+      stroke(c, p, 17 + T.w, T.line, r, 1, 0); stroke(c, p, 16, T.mid, r, 1, 0); stroke(c, p.map((v) => v - 3), 3, T.rim, r, 0.6, 0.3)
+      solid(c, blobPts(e * 28, -199, 9, 12, 0.03, r, e * 0.3), T, r)
+    }
   }
 
   const decor: Record<DecorKind, Sprite> = {
@@ -140,22 +148,22 @@ export function drawDeep(a: Atlas): DeepArt {
     pump: crisp(230, 290, (c) => { solid(c, [-46, 0, -38, -168, 38, -168, 46, 0], T, r); solid(c, curve([-52, -166, 0, -196, 52, -166, 50, -148, 0, -158, -50, -148], true, 4), T, r); const h = curve([10, -186, 60, -238, 100, -196, 108, -120]); stroke(c, h, 13 + T.w, T.line, r, 1, 0); stroke(c, h, 12, T.mid, r, 1, 0); const s = curve([-40, -110, -80, -112, -92, -84]); stroke(c, s, 20 + T.w, T.line, r, 1, 0); stroke(c, s, 19, T.lo, r, 1, 0); for (const y of [-40, -90]) stroke(c, [-43, y, 43, y], 5, T.line, r, 1, 0); coil(c, 0, -66, 17, T, r) }),
     ropes: crisp(150, 620, (c) => { rope(c, [-40, 0, -34, 200, -46, 430], 13, NEAR, r); rope(c, [20, 0, 28, 260, 14, 560], 10, NEAR, r); chain(c, 56, 0, 330, 15, NEAR, r); coil(c, -46, 452, 24, NEAR, r); lose(c, 90, 190) }, 0.5, 0, 0.9),
     lostbell: crisp(250, 200, (c) => { c.save(); c.rotate(0.32); bell(c, 0, 6, 180, 170, T, r); c.restore(); for (const x of [-92, 84]) { const s = 10 + r() * 6; solid(c, blobPts(x, -s * 0.4, s * 1.5, s, 0.1, r), T, r) } fern(c, 100, 0, 34, T, r) }),
-    lamp: crisp(110, 260, (c) => { const p = curve([0, 0, 2, -120, -4, -196, 16, -226, 34, -214]); stroke(c, p, 8 + T.w, T.line, r, 1, 0); stroke(c, p, 7, T.mid, r, 1, 0); solid(c, [-17, 0, -10, -12, 10, -12, 17, 0], T, r); stroke(c, [34, -214, 34, -200], 3, T.line, r, 1, 0); solid(c, bellPts(34, -160, 40, 44), T, r); flat(c, arcPts(34, -158, 15, 5, 0, TAU), 0x26364f) }),
+    lamp: crisp(110, 260, (c) => { const p = curve([0, 0, 2, -120, -4, -196, 16, -226, 34, -214]); stroke(c, p, 8 + T.w, T.line, r, 1, 0); stroke(c, p, 7, T.mid, r, 1, 0); solid(c, [-17, 0, -10, -12, 10, -12, 17, 0], T, r); stroke(c, [34, -214, 34, -200], 3, T.line, r, 1, 0); solid(c, bellPts(34, -160, 40, 44), T, r); flat(c, arcPts(34, -158, 15, 5, 0, TAU), 0x3a2130) }),
     rest: crisp(230, 150, bench),
     carving: crisp(260, 165, plate),
     shaft: a.add(10, 10, 1, () => {}),
-    forks: crisp(170, 270, (c) => { for (const [x, h] of [[-48, 170], [6, 250], [54, 200]] as const) { stroke(c, [x, 0, x * 1.06, -h * 0.55], 8, T.line, r, 1, 0); fork(c, x * 1.06, -h * 0.5, h * 0.5, T, r) } solid(c, blobPts(0, -4, 76, 13, 0.06, r), T, r) }),
+    forks: crisp(210, 290, (c) => { for (const [x, h] of [[-62, 176], [-14, 262], [32, 214], [70, 150]] as const) fork(c, x, -12, h, T, r); solid(c, curve([-98, 0, -90, -20, 0, -25, 90, -20, 98, 0], true, 4), T, r) }),
     cart: crisp(270, 180, (c) => { const p = curve([-104, -58, -110, -112, 100, -112, 92, -58], true, 5); solid(c, p, T, r); for (const x of [-60, -16, 28, 68]) stroke(c, [x, -60, x + 1, -110], 3, T.line, r, 0.9, 0); solid(c, curve([-92, -108, -50, -146, 10, -132, 60, -150, 88, -108], true, 5), { ...T, hi: T.mid }, r); wheel(c, -40, -42, 41, T, r, 6); const h = curve([98, -84, 126, -92, 128, -30]); stroke(c, h, 9, T.line, r, 1, 0) }),
-    silt: crisp(300, 130, (c) => { solid(c, curve([-142, 4, -96, -34, -48, -88, 2, -104, 46, -74, 100, -30, 144, 4], true, 5), { ...T, hi: 0x3a4f6d }, r); for (let i = 0; i < 16; i++) { const x = (r() - 0.5) * 190, y = -8 - r() * (70 - Math.abs(x) * 0.6); stroke(c, [x, y, x + 5 + r() * 6, y + 1], 2.2, T.line, r, 0.6, 0.4) } const s = [34, -80, 62, -152] as number[]; stroke(c, s, 7, T.line, r, 1, 0); solid(c, blobPts(30, -66, 12, 17, 0.05, r), T, r) }),
+    silt: crisp(300, 130, (c) => { solid(c, curve([-142, 4, -96, -34, -48, -88, 2, -104, 46, -74, 100, -30, 144, 4], true, 5), { ...T, hi: 0x7c5145 }, r); for (let i = 0; i < 16; i++) { const x = (r() - 0.5) * 190, y = -8 - r() * (70 - Math.abs(x) * 0.6); stroke(c, [x, y, x + 5 + r() * 6, y + 1], 2.2, T.line, r, 0.6, 0.4) } const s = [34, -80, 62, -152] as number[]; stroke(c, s, 7, T.line, r, 1, 0); solid(c, blobPts(30, -66, 12, 17, 0.05, r), T, r) }),
     pit: crisp(220, 70, (c) => { for (const s of [-1, 1]) { stroke(c, [s * 80, 0, s * 78, -54], 9, T.line, r, 1, 0); solid(c, blobPts(s * 78, -56, 9, 9, 0.05, r), T, r) } rope(c, [-78, -44, 0, -24, 78, -44], 5, T, r) }),
     statue: crisp(170, 270, statue),
-    pipes: crisp(260, 380, (c) => pipes(c, 0, 0, 210, 330, { ...T, hi: T.mid, rim: 0x7797c2 }, r, 5)),
+    pipes: crisp(260, 380, (c) => pipes(c, 0, 0, 210, 330, { ...T, hi: T.mid, rim: 0xe6ab74 }, r, 5)),
     cage: crisp(150, 330, (c) => { chain(c, 0, 0, 150, 13, NEAR, r); const p = bellPts(0, 300, 110, 140); for (const u of [-0.42, -0.2, 0.02, 0.24, 0.45]) stroke(c, curve([u * 40, 168, u * 74, 220, u * 104, 298]), 6, NEAR.line, r, 1, 0); stroke(c, p, 7, NEAR.line, r, 1, 0); stroke(c, [-56, 300, 56, 300], 10, NEAR.line, r, 1, 0) }, 0.5, 0, 1),
     wick: a.add(10, 10, 1, () => {}),
-    bones: crisp(260, 90, (c) => { for (let i = 0; i < 6; i++) { const x = -96 + i * 36, h = 30 + Math.sin(i * 0.9) * 26, p = curve([x, 4, x - 9, -h * 0.7, x + 15, -h]); stroke(c, p, 9, T.line, r, 1, [0, 0.5]); stroke(c, p, 4.5, 0x8096b4, r, 1, [0, 0.5]) } solid(c, blobPts(106, -16, 24, 19, 0.06, r), { ...T, hi: 0x8096b4, mid: 0x56697f }, r); for (const x of [100, 114]) flat(c, blobPts(x, -15, 5, 6, 0.05, r), T.line) }),
-    door: crisp(380, 480, (c) => arch(c, 0, 0, 190, 330, 52, T, r, () => { const g = c.createLinearGradient(0, -330, 0, 0); g.addColorStop(0, 'rgba(120,165,220,.25)'); g.addColorStop(1, 'rgba(160,200,245,.6)'); c.fillStyle = g; c.fillRect(-150, -340, 300, 345) })),
+    bones: crisp(260, 90, (c) => { for (let i = 0; i < 6; i++) { const x = -96 + i * 36, h = 30 + Math.sin(i * 0.9) * 26, p = curve([x, 4, x - 9, -h * 0.7, x + 15, -h]); stroke(c, p, 9, T.line, r, 1, [0, 0.5]); stroke(c, p, 4.5, 0xd9b394, r, 1, [0, 0.5]) } solid(c, blobPts(106, -16, 24, 19, 0.06, r), { ...T, hi: 0xd9b394, mid: 0x94695a }, r); for (const x of [100, 114]) flat(c, blobPts(x, -15, 5, 6, 0.05, r), T.line) }),
+    door: crisp(380, 480, (c) => arch(c, 0, 0, 190, 330, 52, T, r, () => { const g = c.createLinearGradient(0, -330, 0, 0); g.addColorStop(0, 'rgba(255,170,110,.25)'); g.addColorStop(1, 'rgba(255,214,150,.65)'); c.fillStyle = g; c.fillRect(-150, -340, 300, 345) })),
     water: a.add(700, 40, 0.8, (c) => {
-      const g = c.createLinearGradient(-350, 0, 350, 0); g.addColorStop(0, 'rgba(150,195,245,0)'); g.addColorStop(0.2, 'rgba(150,195,245,.5)'); g.addColorStop(0.8, 'rgba(150,195,245,.5)'); g.addColorStop(1, 'rgba(150,195,245,0)')
+      const g = c.createLinearGradient(-350, 0, 350, 0); g.addColorStop(0, 'rgba(255,205,150,0)'); g.addColorStop(0.2, 'rgba(255,205,150,.5)'); g.addColorStop(0.8, 'rgba(255,205,150,.5)'); g.addColorStop(1, 'rgba(255,205,150,0)')
       c.fillStyle = g; c.fillRect(-350, -2, 700, 3.4)
       for (let i = 0; i < 26; i++) { const x = (r() - 0.5) * 560, y = 3 + r() * 24; c.globalAlpha = 0.34 * (1 - y / 30); c.fillRect(x, y, 30 + r() * 90, 1.8) }
       c.globalAlpha = 1
@@ -164,8 +172,8 @@ export function drawDeep(a: Atlas): DeepArt {
 
   const tops: Sprite[] = [], walls: Sprite[] = [], hangs: Sprite[] = [], ledges: Sprite[] = []
   for (let i = 0; i < 7; i++) tops.push(a.add(332, 168, 1.3, (c) => ground(c, 332, 124, T, MASS, r, i), 0.5, 44 / 168))
-  for (let i = 0; i < 4; i++) walls.push(a.add(332, 120, 1.1, (c) => ground(c, 332, 104, { ...T, hi: 0x2c3f5c, mid: 0x1a283d, rim: 0x5f7fa9 }, MASS, r, 7), 0.5, 16 / 120))
-  for (let i = 0; i < 4; i++) hangs.push(a.add(332, 220, 1, (c) => hanging(c, 320, { ...T, line: MASS, rim: 0x35506f }, r), 0.5, 12 / 220))
+  for (let i = 0; i < 4; i++) walls.push(a.add(332, 120, 1.1, (c) => ground(c, 332, 104, { ...T, hi: 0x6d4340, mid: 0x3c2230, rim: 0xb9785a }, MASS, r, 7), 0.5, 16 / 120))
+  for (let i = 0; i < 4; i++) hangs.push(a.add(332, 220, 1, (c) => hanging(c, 320, { ...T, line: MASS, rim: 0xa5644c }, r), 0.5, 12 / 220))
   for (let i = 0; i < 3; i++) ledges.push(a.add(300, 96, 1.35, (c) => {
     for (const x of [-104, 96]) { const p = curve([x, 26, x + 5, 48, x - 3, 70 + r() * 16]); rope(c, p, 6, T, r) }
     solid(c, curve([-147, 1, -60, -0.5, 40, 0.8, 147, 0.5, 146, 25, 40, 29, -70, 27, -146, 24], true, 5), T, r)
@@ -192,14 +200,28 @@ export function drawDeep(a: Atlas): DeepArt {
       for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) {
         const u = Math.abs((x + 0.5) / n - 0.5) * 2, v = Math.abs((y + 0.5) / m - 0.47) * 2, d = Math.pow(u ** 2.6 + v ** 2.6, 1 / 2.6)
         const k = Math.max(0, Math.min(1, (d - 0.52) / 0.62)), i = (y * n + x) * 4
-        im.data[i] = 2; im.data[i + 1] = 4; im.data[i + 2] = 9; im.data[i + 3] = Math.max(0, Math.min(255, k * k * (3 - 2 * k) * 238 + (r() - 0.5) * 5))
+        im.data[i] = 9; im.data[i + 1] = 4; im.data[i + 2] = 11; im.data[i + 3] = Math.max(0, Math.min(255, k * k * (3 - 2 * k) * 238 + (r() - 0.5) * 5))
       }
       q.putImageData(im, 0, 0); c.drawImage(t as CanvasImageSource, -160, -90, 320, 180)
     }, 0.5, 0.5),
-    decor, crank,
-    bell: crisp(250, 280, (c) => bell(c, 0, 240, 220, 226, { ...T, hi: 0x6d86ab, mid: 0x3a4f6e }, r), 0.5, 0.02),
+    decor, crank, figures: FIGURES.map(([n, m, k]) => a.add(200, 200, 1.5, (c) => figure(c, n, m, k), 0.5, 0.5)),
+    bell: crisp(250, 280, (c) => bell(c, 0, 240, 220, 226, { ...T, hi: 0xd9a05e, mid: 0x7d4a3e }, r), 0.5, 0.02),
     tongue: crisp(50, 170, (c) => { stroke(c, [0, 0, 0, 120], 10, T.line, r, 1, 0); solid(c, blobPts(0, 134, 20, 24, 0.03, r), T, r) }, 0.5, 0.02),
     gate: crisp(110, 420, (c) => { for (const x of [-34, 0, 34]) { rope(c, [x, 0, x + 2, 200, x, 404], 12, T, r); solid(c, [x - 9, 396, x, 419, x + 9, 396], T, r) } for (const y of [40, 150, 260, 366]) beam(c, -50, 50, y, T) }, 0.5, 0, 1.1),
     crate: crisp(90, 90, (c) => { solid(c, [-39, -80, 39, -80, 41, 0, -41, 0], T, r); for (const y of [-54, -27]) stroke(c, [-39, y, 39, y], 3.4, T.line, r, 1, 0); rope(c, [-40, -70, 38, -10], 6, T, r) }),
   }
+}
+
+/** Chladni's figures: where a round plate that sings with n and m waves stands still, the sand gathers. */
+const FIGURES = [[2, 3, 1], [3, 5, -1], [4, 7, 1], [5, 6, -1]] as const
+function figure(c: Ctx, n: number, m: number, sign: number): void {
+  const N = 300, t = makeCanvas(N, N), q = contextOf(t), im = q.createImageData(N, N), P = Math.PI
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const u = (x + 0.5) / N * 2 - 1, v = (y + 0.5) / N * 2 - 1, d = Math.hypot(u, v), i = (y * N + x) * 4
+    if (d > 1) continue
+    const f = Math.cos(n * P * u * 0.72) * Math.cos(m * P * v * 0.72) + sign * Math.cos(m * P * u * 0.72) * Math.cos(n * P * v * 0.72)
+    const line = Math.exp(-((f / (0.012 * (n + m) + 0.02)) ** 2)), edge = Math.min(1, (1 - d) * 7)
+    im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 255 * Math.min(1, line * 1.05) * edge
+  }
+  q.putImageData(im, 0, 0); c.drawImage(t as CanvasImageSource, -100, -100, 200, 200)
 }

@@ -28,7 +28,7 @@ const LIGHTS: [number, number, number, number, number][] = [
   [4640, -470, 780, 560, 0.86], [5450, -760, 760, 620, 0.8], [6120, -980, 620, 430, 0.62], [6900, -940, 420, 380, 0.4],
   [7820, -900, 1250, 900, 1.12], [7850, 40, 900, 460, 0.45], [9040, -860, 520, 330, 0.66], [10300, -1180, 1050, 1250, 1.05], [11740, -980, 760, 760, 1.16],
 ]
-const BLACK = 0x050a16, DEEP = 0x0d1d3a, BLUE = 0x2a57a0, PALE = 0x72abee, CORE = 0xe2f2ff
+const BLACK = 0x0c0710, NIGHT = 0x2b1230, ROSE = 0x8c3552, GOLD = 0xec8f5c, SUN = 0xffe3a8
 
 export class Deep {
   readonly art: DeepArt
@@ -84,8 +84,8 @@ export class Deep {
       }
       for (let x = x0 * next - half; x < x1 * next + half; x += 330) {
         const wx = clamp(x / next, x0, x1), fy = REF + (floor(wx) - REF) * next, k = strength(wx, floor(wx) - 260)
-        v.put(any(art.mist), x + r() * 120, fy - 60 - r() * 90, 1.5 + r(), 1.3 + r() * 0.5, 0, (0.22 + 0.5 * k) * Mood.veil, mix(BLUE, PALE, k))
-        if (r() < 0.4) v.put(any(art.mist), x + r() * 200, fy - 420 - r() * 260, 1.8 + r(), 1.4, 0, (0.08 + 0.26 * k) * Mood.veil, mix(BLUE, PALE, k * 0.8))
+        v.put(any(art.mist), x + r() * 120, fy - 60 - r() * 90, 1.5 + r(), 1.3 + r() * 0.5, 0, (0.22 + 0.5 * k) * Mood.veil, mix(ROSE, GOLD, k))
+        if (r() < 0.4) v.put(any(art.mist), x + r() * 200, fy - 420 - r() * 260, 1.8 + r(), 1.4, 0, (0.08 + 0.26 * k) * Mood.veil, mix(ROSE, GOLD, k * 0.8))
       }
       return { mesh: p.mesh(m.data()), depth, veil: p.mesh(v.data()) }
     })
@@ -109,7 +109,7 @@ export class Deep {
     const m = new SheetBuilder(), art = this.art, edges = body.flatMap((s) => open(s, body))
     for (const d of w.decor) {
       const s = art.decor[d.kind]
-      if (d.kind === 'shaft') { m.put(art.beam, d.x, d.y - 180, d.size * 1.5, d.size * 1.25, 0.06, 0.5, 0xa9cdf8); continue }
+      if (d.kind === 'shaft') { m.put(art.beam, d.x, d.y - 180, d.size * 1.5, d.size * 1.25, 0.06, 0.5, 0xffc88c); continue }
       if (d.kind === 'water') { m.put(s, d.x, d.y + 1, (d.w ?? 700) / 700, 1, 0, 0.85); continue }
       if (d.kind === 'wick' || d.kind === 'wheel') continue // alive, drawn every frame
       m.put(s, d.x, d.y + 4, d.flip ? -d.size : d.size, d.size)
@@ -123,7 +123,7 @@ export class Deep {
     }
     // Ceilings first, then walls, and what can be stood on last and brightest.
     for (const e of edges) if (e.ny > 0.35) lay({ ...e, turn: e.turn + Math.PI }, art.hang, 0.85 + r() * 0.4, 0xffffff, -4)
-    for (const e of edges) if (e.ny >= -0.4 && e.ny <= 0.35) lay(e, art.wall, 0.9, e.nx < 0 ? 0xd8e4f4 : 0x8a99b0)
+    for (const e of edges) if (e.ny >= -0.4 && e.ny <= 0.35) lay(e, art.wall, 0.9, e.nx < 0 ? 0xf4e4d8 : 0xb09a92)
     for (const e of edges) if (e.ny < -0.4) lay(e, art.top, 1, 0xffffff)
     for (const s of w.solids) {
       if (s.kind !== 'ledge') continue
@@ -159,8 +159,8 @@ export class Deep {
 
   private grade(): void {
     const k = this.live
-    // Not plain grey: silence is cold.
-    this.p.grade(mix(0xc4d0e2, 0xffffff, k), Mood.hush * (1 - k))
+    // Not plain grey: a sky after the sun has gone.
+    this.p.grade(mix(0xd8c4cc, 0xffffff, k), Mood.hush * (1 - k))
   }
 
   back(w: World, v: View): void {
@@ -173,12 +173,12 @@ export class Deep {
       if (l.veil) this.sheet(l.veil, l.depth + 0.1, bright, Math.sin(this.t * 0.11 + l.depth * 9) * 60)
     }
     // The heart of each pool lies in front of the distance, so everything there turns to silhouette.
-    for (const [x, y, rx, ry, k] of LIGHTS) if (Math.abs(x - v.x) < v.w * 0.6 + rx) p.sprite(this.art.pool, x, y, (rx * 1.5) / 400, (ry * 1.5) / 400, 0, 0.62 * Math.min(1, k) * bright, mix(0xaecbf2, 0xb8dcff, this.live))
+    for (const [x, y, rx, ry, k] of LIGHTS) if (Math.abs(x - v.x) < v.w * 0.6 + rx) p.sprite(this.art.pool, x, y, (rx * 1.5) / 400, (ry * 1.5) / 400, 0, 0.62 * Math.min(1, k) * bright, mix(0xf0a878, 0xffd28c, this.live))
     this.p.grade(0xffffff, 0)
     // Colour comes back for a moment where a sound passes through.
     for (const n of this.rings) {
       const k = clamp01(n.t / 0.5), a = (1 - clamp01((n.t - 0.25) / 1.35)) * (1 - this.live * 0.7)
-      p.sprite(this.art.pool, n.x, n.y, (n.r * 2 * smooth(k)) / 400, (n.r * 2 * smooth(k)) / 400, 0, a * 0.34, 0x5b93dc)
+      p.sprite(this.art.pool, n.x, n.y, (n.r * 2 * smooth(k)) / 400, (n.r * 2 * smooth(k)) / 400, 0, a * 0.36, 0xffa45e)
     }
     this.wheels(w)
     this.grade()
@@ -189,7 +189,7 @@ export class Deep {
   }
 
   private wheels(w: World): void {
-    for (const d of w.decor) if (d.kind === 'wheel') this.p.sprite(this.art.decor.wheel, d.x, d.y, d.size, d.size, this.spin, 1, mix(0x8f9bb0, 0xffffff, this.live))
+    for (const d of w.decor) if (d.kind === 'wheel') this.p.sprite(this.art.decor.wheel, d.x, d.y, d.size, d.size, this.spin, 1, mix(0xb8a6a4, 0xffffff, this.live))
   }
   /** How far the winder's wheel has turned, in radians. */
   spin = 0
@@ -230,7 +230,7 @@ export class Deep {
       const wx = m[i * 4]! * W + this.t * (7 + 12 * q) + Math.sin(this.t * 0.5 + q * 40) * 16, wy = m[i * 4 + 1]! * H - this.t * (5 + 7 * q)
       const x = v.x - W / 2 + (((wx - v.x * depth) % W) + W) % W, y = v.y - H / 2 + (((wy - v.y * depth) % H) + H) % H
       const light = strength(x, y), k = (0.16 + light) * (0.45 + 0.55 * Math.sin(this.t * (0.6 + q) + q * 30) ** 2) * (0.35 + 0.65 * Math.max(this.live, 0.3))
-      if (k > 0.05) p.sprite(art.mote, x, y, 0.22 + 0.5 * m[i * 4 + 2]!, undefined, 0, Math.min(0.85, k), 0xd4e8ff)
+      if (k > 0.05) p.sprite(art.mote, x, y, 0.22 + 0.5 * m[i * 4 + 2]!, undefined, 0, Math.min(0.85, k), 0xffe6bd)
     }
     if (Mood.frame > 0) { p.grade(0xffffff, 0); this.sheet(this.frame, FRONT, Mood.frame) }
     p.space('screen')
@@ -250,8 +250,8 @@ function strength(x: number, y: number): number {
 }
 function tone(x: number, y: number): number {
   const k = strength(x, y)
-  if (k < 0.12) return mix(BLACK, DEEP, k / 0.12)
-  if (k < 0.42) return mix(DEEP, BLUE, (k - 0.12) / 0.3)
-  if (k < 0.72) return mix(BLUE, PALE, (k - 0.42) / 0.3)
-  return mix(PALE, CORE, (k - 0.72) / 0.34)
+  if (k < 0.12) return mix(BLACK, NIGHT, k / 0.12)
+  if (k < 0.42) return mix(NIGHT, ROSE, (k - 0.12) / 0.3)
+  if (k < 0.72) return mix(ROSE, GOLD, (k - 0.42) / 0.3)
+  return mix(GOLD, SUN, (k - 0.72) / 0.34)
 }

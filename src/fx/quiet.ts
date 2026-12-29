@@ -1,8 +1,9 @@
-// Everything the story shows besides the world and the people in it: light where something is struck,
-// sound as a thin ring travelling through the air, a few words, and a small display that goes away when
-// nothing happens. Restraint is the rule: the strong effects belong to the few strong moments.
+// Everything the story shows besides the world and the people in it. It is a story about sound, so sound is
+// what can be seen: a strike sends short waves ahead of it, a noise travels as a thin ring, and the few great
+// moments leave the figure that sand forms on a plate when it sings. No display in a corner: how the two are
+// doing is shown on them.
 
-import type { Painter, View } from '../gfx/api.ts'
+import type { Painter, Sprite, View } from '../gfx/api.ts'
 import { settings, type Action } from '../settings.ts'
 import { preview } from '../sim/balls.ts'
 import { OPENING } from '../sim/world.ts'
@@ -14,14 +15,15 @@ export const Q = define('Quiet effects', {
   sparks: num(1, 0, 3, 0.1, 'Sparks'),
   rings: num(0.42, 0, 1, 0.02, 'Rings of sound'),
   aim: num(0.62, 0, 1, 0.02, 'Aiming line'),
-  idle: num(5, 1, 30, 0.5, 'Display fades after', 'Seconds without anything happening'),
   read: num(0.052, 0.02, 0.15, 0.002, 'Reading time a letter'),
 })
 
-const WHITE = 0xf4f9ff, PALE = 0xbfdcff, WARM = 0xffd79a, HOT = 0xff6a3d, NIGHT = 0x04070d
+// Sound is warm. What wants silence is cold, and nothing else in this world is.
+const WHITE = 0xfff3dc, PALE = 0xffcf96, WARM = 0xffb45c, HOT = 0x62f0dc, NIGHT = 0x0c0710
 const MOST = 260
 
 interface Slash { x: number; y: number; a: number; r: number; w: number; t: number; dur: number; color: number }
+interface Figure { x: number; y: number; size: number; t: number; dur: number; i: number; turn: number; color: number }
 interface Ring { x: number; y: number; r0: number; r1: number; w: number; t: number; dur: number; color: number; k: number }
 
 export class Quiet {
@@ -30,9 +32,11 @@ export class Quiet {
   private at = 0
   private slashes: Slash[] = []
   private rings: Ring[] = []
+  private figs: Figure[] = []
+  /** Drawn at load by whoever draws the world. */
+  figures: () => Sprite[] = () => []
   private trail: [number[], number[]] = [[], []]
   private t = 0
-  private busy = 0 // seconds the display still stays
   private flash = 0
   private hurt = 0
   private dark = 0 // the black that fades in and out over everything
@@ -46,7 +50,7 @@ export class Quiet {
   private paths = [0, 1].map(() => ({ pts: new Float32Array(160), n: 0, x: 0, y: 0, hit: -1, self: false, ghost: false, at: -1 }))
   private world: World | null = null
 
-  clear(): void { this.slashes.length = this.rings.length = 0; this.P.fill(0); this.trail[0].length = this.trail[1].length = 0; this.flash = this.hurt = 0; this.wave = -1; this.dark = 1 }
+  clear(): void { this.slashes.length = this.rings.length = this.figs.length = 0; this.P.fill(0); this.trail[0].length = this.trail[1].length = 0; this.flash = this.hurt = 0; this.wave = -1; this.dark = 1 }
 
   private one(x: number, y: number, vx: number, vy: number, life: number, size: number, kind: number, color: number, drag = 3): void {
     const i = this.at * 9
@@ -59,7 +63,7 @@ export class Quiet {
     for (let i = 0; i < n * Q.sparks; i++) { const a = base + (Math.random() - 0.5) * 2 * spread, s = v * (0.35 + Math.random() * 0.85); this.one(x, y, Math.cos(a) * s, Math.sin(a) * s, 0.16 + Math.random() * 0.26, size * (0.5 + Math.random() * 0.8), 0, color, 5) }
   }
   private dust(n: number, x: number, y: number, nx: number, ny: number, v: number): void {
-    for (let i = 0; i < n; i++) { const s = (Math.random() - 0.5) * 2; this.one(x + s * 14, y, -ny * s * v + nx * v * 0.2, nx * s * v + ny * v * (0.15 + Math.random() * 0.3), 0.5 + Math.random() * 0.6, 16 + Math.random() * 22, 1, 0x9fbfe6, 3.4) }
+    for (let i = 0; i < n; i++) { const s = (Math.random() - 0.5) * 2; this.one(x + s * 14, y, -ny * s * v + nx * v * 0.2, nx * s * v + ny * v * (0.15 + Math.random() * 0.3), 0.5 + Math.random() * 0.6, 16 + Math.random() * 22, 1, 0xc98a6a, 3.4) }
   }
   private lights(n: number, x: number, y: number, r: number, color = WARM): void {
     for (let i = 0; i < n; i++) this.one(x + (Math.random() - 0.5) * r, y + (Math.random() - 0.5) * r, (Math.random() - 0.5) * 60, -30 - Math.random() * 90, 1.2 + Math.random() * 1.6, 3 + Math.random() * 3, 2, color, 0.8)
@@ -67,41 +71,42 @@ export class Quiet {
   private slash(x: number, y: number, dx: number, dy: number, r: number, w: number, dur: number, color = WHITE): void { this.slashes.push({ x, y, a: Math.atan2(dy, dx), r, w, t: 0, dur, color }); if (this.slashes.length > 16) this.slashes.shift() }
   private ring(x: number, y: number, r0: number, r1: number, w: number, dur: number, color: number, k: number): void { this.rings.push({ x, y, r0, r1, w, t: 0, dur, color, k }); if (this.rings.length > 24) this.rings.shift() }
 
+  private figure(i: number, x: number, y: number, size: number, dur: number, color = WHITE): void { this.figs.push({ x, y, size, t: 0, dur, i, turn: Math.random() * 0.5 - 0.25, color }); if (this.figs.length > 8) this.figs.shift() }
+
   event(e: SimEvent, w: World): void {
-    const wake = (): void => { this.busy = Q.idle }
     switch (e.type) {
       case 'launch': this.slash(e.x, e.y, e.dx, e.dy, 30 + 16 * e.power, 11, 0.17); this.sparks(5, e.x, e.y, e.dx, e.dy, 0.7, 520); break
       case 'clash':
         this.slash(e.x, e.y, e.dx, e.dy, 50, 16, 0.24); this.slash(e.x, e.y, -e.dx, -e.dy, 50, 16, 0.24)
         this.ring(e.x, e.y, 10, e.hits ? 260 : 150, e.hits ? 9 : 5, 0.42, WHITE, e.hits ? 1 : 0.6); this.sparks(e.hits ? 20 : 9, e.x, e.y, 0, -1, Math.PI, e.hits ? 900 : 560)
-        if (e.hits) { this.flash = 0.35; wake() }
+        if (e.hits) { this.flash = 0.3; this.figure(1, e.x, e.y, 330, 0.75); }
         break
       case 'hit':
         this.slash(e.x, e.y, e.dx, e.dy, 26 + 30 * e.size, 9 + 8 * e.size, 0.15)
         this.sparks(5 + Math.round(7 * e.size), e.x, e.y, e.dx, e.dy, 0.9, 420 + 500 * e.size)
-        if (e.weak) { this.ring(e.x, e.y, 8, 120, 5, 0.3, WARM, 0.9); this.sparks(8, e.x, e.y, e.dx, e.dy, 1.4, 700, WARM) }
-        wake(); break
+        if (e.weak) { this.figure(0, e.x, e.y, 190, 0.6, PALE); this.sparks(8, e.x, e.y, e.dx, e.dy, 1.4, 700, WARM) }
+        break
       case 'armor': this.sparks(7, e.x, e.y, -e.dx, -e.dy, 0.8, 560, WARM, 2.4); this.ring(e.x, e.y, 6, 44, 3, 0.16, PALE, 0.8); break
-      case 'part': this.ring(e.x, e.y, 12, 190, 7, 0.5, WARM, 1); this.sparks(18, e.x, e.y, e.dx, e.dy, 1.3, 820, WARM, 3.4); this.flash = Math.max(this.flash, 0.2); wake(); break
+      case 'part': this.figure(1, e.x, e.y, 280, 0.8, PALE); this.sparks(18, e.x, e.y, e.dx, e.dy, 1.3, 820, WARM, 3.4); this.flash = Math.max(this.flash, 0.2); break
       case 'parry':
-        if (e.perfect) { this.ring(e.x, e.y, 14, 330, 10, 0.5, WHITE, 1); this.ring(e.x, e.y, 6, 170, 4, 0.36, PALE, 0.9); this.sparks(24, e.x, e.y, e.dx, e.dy, 1.1, 1150, WHITE, 3.6); this.flash = 0.6 } else { this.sparks(7, e.x, e.y, e.dx, e.dy, 0.9, 560); this.ring(e.x, e.y, 8, 64, 3, 0.2, PALE, 0.8) }
-        wake(); break
+        if (e.perfect) { this.figure(2, e.x, e.y, 420, 0.9); this.ring(e.x, e.y, 14, 330, 6, 0.45, WHITE, 0.8); this.sparks(24, e.x, e.y, e.dx, e.dy, 1.1, 1150, WHITE, 3.6); this.flash = 0.6 } else { this.sparks(7, e.x, e.y, e.dx, e.dy, 0.9, 560); this.ring(e.x, e.y, 8, 64, 3, 0.2, PALE, 0.8) }
+        break
       case 'kill': case 'sleep': this.lights(e.type === 'sleep' ? 14 : 6, e.x, e.y, 60); break
-      case 'hurt': this.hurt = 1; this.ring(e.x, e.y, 10, 110, 7, 0.34, HOT, 1); this.sparks(10, e.x, e.y, e.dx, e.dy, 1.2, 620, HOT); wake(); break
-      case 'down': this.dust(8, e.x, e.y, 0, -1, 120); wake(); break
-      case 'heal': { const b = w.balls[e.ball]; this.ring(b.x, b.y, 76, 24, 3, 0.45, WARM, 0.9); this.lights(5, b.x, b.y, 40); wake(); break }
-      case 'wake': case 'checkpoint': this.lights(12, e.x, e.y - 40, 90); this.ring(e.x, e.y - 40, 10, 170, 3, 0.9, WARM, 0.6); wake(); break
+      case 'hurt': this.hurt = 1; this.seen[e.ball] = 4; this.ring(e.x, e.y, 10, 110, 7, 0.34, HOT, 1); this.sparks(10, e.x, e.y, e.dx, e.dy, 1.2, 620, HOT); break
+      case 'down': this.dust(8, e.x, e.y, 0, -1, 120); break
+      case 'heal': { const b = w.balls[e.ball]; this.seen[e.ball] = 3; this.figure(0, b.x, b.y, 130, 0.8, PALE); this.lights(5, b.x, b.y, 40); break }
+      case 'wake': case 'checkpoint': this.lights(12, e.x, e.y - 40, 90); this.figure(0, e.x, e.y - 60, 210, 1.3, PALE); break
       case 'land': if (e.speed > 420) this.dust(Math.min(6, Math.round(e.speed / 260)), e.x, e.y, 0, -1, 90 + e.speed * 0.08); break
       case 'bounce': if (e.speed > 380) this.dust(3, e.x, e.y, e.nx, e.ny, 80 + e.speed * 0.06); break
-      case 'crate': this.dust(8, e.x, e.y, 0, -1, 160); this.sparks(7, e.x, e.y, e.dx, e.dy, 1.2, 500, 0x9db6d6, 4); break
+      case 'crate': this.dust(8, e.x, e.y, 0, -1, 160); this.sparks(7, e.x, e.y, e.dx, e.dy, 1.2, 500, 0xc99a78, 4); break
       case 'move': if (e.name === 'shock') { this.dust(12, e.x, e.y, 0, -1, 420); this.ring(e.x, e.y, 14, 210, 6, 0.36, WHITE, 0.8) } else if (e.name !== 'stomp') this.ring(e.x, e.y, 8, 74, 3, 0.26, WHITE, 0.7); break
       case 'noise': this.ring(e.x, e.y, 20, e.reach, 2.2, 0.45 + e.reach / 1500, PALE, Q.rings * (0.35 + 0.65 * e.loud)); break
       case 'shotGone': this.sparks(4, e.x, e.y, e.dx, e.dy, 0.9, 300, HOT); break
-      case 'fall': case 'respawn': this.dust(4, e.x, e.y, 0, -1, 90); wake(); break
+      case 'fall': case 'respawn': this.dust(4, e.x, e.y, 0, -1, 90); break
       case 'tale': if (w.tales[e.tale]?.kind === 'place') this.title = { text: w.tales[e.tale]!.lines[0]!, under: w.tales[e.tale]!.lines[1] ?? '', t: -0.6 }; break
       case 'giant': if (e.act === 'waking') this.title = { text: 'Longshanks', under: 'the water-drawer', t: 0 }; break
       case 'firstSound': this.ring(w.balls[0].x, w.balls[0].y, 20, 1500, 5, 2.4, PALE, 0.8); this.lights(16, w.balls[0].x, w.balls[0].y - 30, 200, PALE); break
-      case 'wakeUp': this.wave = 0; this.wx = e.x; this.wy = e.y; this.flash = 0.8; break
+      case 'wakeUp': this.wave = 0; this.wx = e.x; this.wy = e.y; this.flash = 0.8; for (let i = 0; i < 4; i++) this.figure(i, e.x, e.y, 900 + i * 420, 2.6 + i * 0.7, i % 2 ? PALE : WHITE); break
       case 'opening': this.dark = 1; break
       default:
     }
@@ -110,7 +115,6 @@ export class Quiet {
   update(w: World, dt: number): void {
     if (w !== this.world) { this.world = w; this.saying = w.tales.map(() => 0); if (w.opening) this.title.t = 99 }
     this.t += dt
-    this.busy = Math.max(0, this.busy - dt)
     this.flash = creep(this.flash, 0, dt * 5.5)
     this.hurt = creep(this.hurt, 0, dt * 2.2)
     this.dark = creep(this.dark, w.opening ? 1 : w.over ? smooth(0.15, 0.8, w.over.t) : 0, dt * (w.opening || w.over ? 4 : 0.75))
@@ -123,7 +127,8 @@ export class Quiet {
       const k = Math.exp(-P[i + 8]! * dt)
       P[i + 4]! += dt; P[i + 2]! *= k; P[i + 3]! *= k; P[i]! += P[i + 2]! * dt; P[i + 1]! += P[i + 3]! * dt
     }
-    for (const l of [this.slashes, this.rings]) for (let i = l.length - 1; i >= 0; i--) if ((l[i]!.t += dt) > l[i]!.dur) l.splice(i, 1)
+    for (const l of [this.slashes, this.rings, this.figs]) for (let i = l.length - 1; i >= 0; i--) if ((l[i]!.t += dt) > l[i]!.dur) l.splice(i, 1)
+    for (const b of w.balls) this.seen[b.id] = Math.max(b.hp < b.maxHp && (w.resting > 0 || b.restT > 0.35 || b.hp === 1) ? 0.4 : 0, this.seen[b.id]! - dt)
     for (const b of w.balls) {
       const q = this.trail[b.id], fast = b.mode !== 'free' && w.freeze <= 0
       if (fast) q.unshift(b.x, b.y)
@@ -182,9 +187,27 @@ export class Quiet {
       else if (P[i + 7] === 1) p.glow(x, y, z * (1 + f * 1.4), c, 0.2 * (1 - f))
       else { p.glow(x, y, z * 6, c, 0.4 * Math.sin(Math.PI * f)); p.circle(x, y, z * 0.55, 0xfff6e0, Math.sin(Math.PI * f)) }
     }
-    for (const s of this.slashes) { const f = s.t / s.dur, r = s.r * (0.75 + 0.6 * Math.sqrt(f)), o = 1 - f; for (let k = 0; k < 3; k++) p.arc(s.x - Math.cos(s.a) * r * 0.5, s.y - Math.sin(s.a) * r * 0.5, r + k * 1.5, s.w * o * (1 - k * 0.3), s.a - 1.15 + k * 0.28, s.a + 1.15 - k * 0.28, s.color, o) }
+    // Three short waves running ahead of the blow, the way a child draws a loud noise.
+    for (const s of this.slashes) for (let k = 0; k < 3; k++) {
+      const f = clamp01(s.t / s.dur - k * 0.12), r = s.r * 0.7 + k * 11 + 46 * f * (s.r / 40), o = (1 - s.t / s.dur) * (1 - k * 0.24)
+      p.arc(s.x - Math.cos(s.a) * s.r * 0.35, s.y - Math.sin(s.a) * s.r * 0.35, r, s.w * 0.36 * (1 - k * 0.2), s.a - 0.62 + k * 0.05, s.a + 0.62 - k * 0.05, s.color, o)
+    }
+    const figs = this.figures()
+    if (figs.length) for (const g of this.figs) { const f = g.t / g.dur, e = 1 - (1 - f) ** 3, z = (g.size / 200) * (0.45 + 0.55 * e); p.sprite(figs[g.i]!, g.x, g.y, z, z, g.turn * (1 + f), (1 - f) ** 1.4 * settings.flash * 0.95 + (1 - f) * 0.04, g.color) }
+    for (const b of w.balls) this.state(p, w, b)
     if (this.wave >= 0 && this.wave < 5) { const f = this.wave / 5, r = 9500 * f * f + 300 * f; p.ring(this.wx, this.wy, r, 140 * (1 - f) + 10, WARM, 0.32 * (1 - f)); p.ring(this.wx, this.wy, r, 14, 0xfff6e0, 0.8 * (1 - f)) }
     if (w.held.on) for (const b of w.balls) { const o = w.held.orders[b.id]; if (o.jump) p.line(b.x, b.y - 46, b.x, b.y - 92, 5, WHITE, 0.9, 1); if (o.strike) { const q = w.balls[other(b.id)], d = Math.hypot(q.x - b.x, q.y - b.y) || 1, ux = (q.x - b.x) / d, uy = (q.y - b.y) / d; p.line(b.x + ux * 36, b.y + uy * 36, q.x - ux * 36, q.y - uy * 36, 5, WHITE, 0.85, 1.5) } }
+  }
+
+  /** Health as a broken ring close round the ball, only while it matters, and what has been gathered as small lights. */
+  private readonly seen = [0, 0]
+  private state(p: Painter, w: World, b: Ball): void {
+    const k = clamp01(this.seen[b.id]! * 2.5), n = b.maxHp, gap = 0.2, each = (Math.PI * 2) / n
+    if (k > 0.02 && !b.down) for (let i = 0; i < n; i++) { const from = -Math.PI / 2 + i * each + gap / 2, on = i < b.hp; p.arc(b.x, b.y, 41, on ? 3.6 : 2, from, from + each - gap, on ? WHITE : NIGHT, k * (on ? 0.95 : 0.6)) }
+    // One light for each health it could give back. They circle whoever needs it most.
+    const [i, c] = w.balls, needs = i.hp / i.maxHp <= c.hp / c.maxHp ? i : c, lights = Math.floor(w.resonance / 0.33 + 0.02)
+    if (needs !== b || b.down || lights === 0) return
+    for (let j = 0; j < lights; j++) { const a = this.t * 1.7 + (j / lights) * Math.PI * 2, x = b.x + Math.cos(a) * 54, y = b.y + Math.sin(a) * 20 - 4; p.glow(x, y, 20, WARM, 0.5); p.circle(x, y, 3.2, 0xfff6e0) }
   }
 
   // --- the screen ------------------------------------------------------------------------------
@@ -194,29 +217,11 @@ export class Quiet {
     if (this.hurt > 0.01) for (const s of [0, 1]) p.glow(s * W, H / 2, H * 0.75, HOT, 0.16 * this.hurt * settings.flash)
     if (this.flash > 0.01) p.box(W / 2, H / 2, W, H, WHITE, this.flash * 0.34 * settings.flash)
     if (w.held.on) { p.box(W / 2, 34, W, 1.5, WHITE, 0.35); p.box(W / 2, H - 34, W, 1.5, WHITE, 0.35) }
-    this.health(p, w)
     this.words(p, w, W, H)
     if (this.sign.k > 0.01) this.prompt(p, W, H, keyName)
-    if (this.dark > 0.004) p.box(W / 2, H / 2, W, H, 0x020308, this.dark)
+    if (this.dark > 0.004) p.box(W / 2, H / 2, W, H, 0x060308, this.dark)
     if (w.opening) this.opening(p, w.opening.t, W, H)
   }
-
-  private health(p: Painter, w: World): void {
-    const low = w.balls.some((b) => b.down || b.hp < b.maxHp), k = low || this.busy > 0 || w.held.on ? 1 : 0
-    this.shown = creep(this.shown, w.opening || w.silent ? 0 : k ? 1 : 0.22, 0.03)
-    const al = this.shown
-    if (al < 0.01) return
-    const x = 62, y = 60
-    // The two halves of the clapper, with what they have gathered as a ring around them.
-    p.ring(x, y, 31, 2.4, WHITE, 0.28 * al)
-    if (w.resonance > 0.01) p.arc(x, y, 31, 4.2, Math.PI / 2 - Math.PI * w.resonance, Math.PI / 2 + Math.PI * w.resonance, w.resonance > 0.33 ? WARM : PALE, al)
-    p.circle(x, y, 22, WHITE, al); p.arc(x, y, 10.4, 20, Math.PI / 2, Math.PI * 1.5, NIGHT, al); p.ring(x, y, 21.5, 2.2, WHITE, al)
-    for (const b of w.balls) for (let i = 0; i < b.maxHp; i++) {
-      const px = x + 54 + i * 24, py = y - 12 + b.id * 25, on = i < b.hp && !b.down
-      if (b.id === 0) { p.circle(px, py, 8, WHITE, on ? al : al * 0.2); p.circle(px, py, 5.6, NIGHT, on ? al : al * 0.4) } else p.circle(px, py, 7.4, WHITE, on ? al : al * 0.16)
-    }
-  }
-  private shown = 0
 
   /** Letters set apart, as on an old inscription. */
   private spaced(p: Painter, s: string, x: number, y: number, size: number, gap: number, color: number, a: number): number {
@@ -230,16 +235,17 @@ export class Quiet {
   private words(p: Painter, w: World, W: number, H: number): void {
     const t = this.title.t
     if (t > 0 && t < 5.4 && this.title.text) {
-      const a = smooth(0, 1.1, t) * (1 - smooth(3.8, 5.4, t)), y = H * 0.3
-      const half = this.spaced(p, this.title.text.toUpperCase(), W / 2, y, 50, 9 + t * 0.5, WHITE, a) / 2
-      if (this.title.under) this.spaced(p, this.title.under.toUpperCase(), W / 2, y + 44, 19, 6, PALE, a * 0.85)
-      for (const s of [-1, 1]) { p.line(W / 2 + s * (half + 34), y, W / 2 + s * (half + 34 + 120 * smooth(0.2, 1.6, t)), y, 1.8, WHITE, a * 0.7, 0.3); p.circle(W / 2 + s * (half + 24), y, 2.6, WHITE, a) }
+      // The letters tremble as if the name had been rung, and settle.
+      const a = smooth(0, 0.9, t) * (1 - smooth(3.8, 5.4, t)), y = H * 0.3, size = 74, str = this.title.text
+      let x = W / 2 - p.measure(str, size, 'old') / 2
+      for (let i = 0; i < str.length; i++) { p.text(str[i]!, x, y + Math.sin(t * 17 - i * 0.9) * 9 * Math.exp(-t * 1.5), size, WHITE, a, { font: 'old', outline: 6, outlineColor: NIGHT }); x += p.measure(str[i]!, size, 'old') }
+      if (this.title.under) p.text(this.title.under, W / 2, y + 58, 28, PALE, a * smooth(0.7, 1.6, t), { font: 'old', align: 'center', outline: 4, outlineColor: NIGHT })
     }
     for (let i = 0; i < w.tales.length; i++) {
       const k = this.saying[i] ?? 0, l = w.tales[i]!
       if (k < 0.02 || l.kind === 'place') continue
       const y = 132
-      if (l.kind === 'carved') { l.lines.forEach((s, j) => p.text(s, W / 2, y + j * 40, 29, 0xe4eefc, clamp01(k * 1.6 - j * 0.45), { font: 'old', align: 'center', outline: 5, outlineColor: NIGHT })); continue }
+      if (l.kind === 'carved') { l.lines.forEach((s, j) => p.text(s, W / 2, y + j * 40, 29, 0xffe8c4, clamp01(k * 1.6 - j * 0.45), { font: 'old', align: 'center', outline: 5, outlineColor: NIGHT })); continue }
       let left = l.t, j = 0
       while (j < l.lines.length - 1 && left > l.lines[j]!.length * Q.read + 1.7) { left -= l.lines[j]!.length * Q.read + 1.7; j++ }
       const s = l.lines[j]!, n = Math.ceil(clamp(left / (s.length * Q.read * 0.6), 0, 1) * s.length)
@@ -265,6 +271,6 @@ export class Quiet {
 
   private opening(p: Painter, t: number, W: number, H: number): void {
     const L = ['Vesper had a bell.', 'It rang for everyone.', 'Then someone asked it to stop.'], each = (OPENING - 0.8) / L.length
-    L.forEach((s, i) => { const u = t - 0.6 - i * each, a = smooth(0, 0.9, u) * (1 - smooth(each - 0.8, each, u)); if (a > 0) p.text(s, W / 2, H / 2, 38, 0xe8f0fb, a, { font: 'old', align: 'center' }) })
+    L.forEach((s, i) => { const u = t - 0.6 - i * each, a = smooth(0, 0.9, u) * (1 - smooth(each - 0.8, each, u)); if (a > 0) p.text(s, W / 2, H / 2, 40, 0xffeed2, a, { font: 'old', align: 'center' }) })
   }
 }

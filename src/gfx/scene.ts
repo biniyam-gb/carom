@@ -4,7 +4,7 @@
 import { C } from '../palette.ts'
 import { settings } from '../settings.ts'
 import type { SimEvent, World } from '../sim/types.ts'
-import type { View } from './api.ts'
+import type { Sprite, View } from './api.ts'
 import { Cast } from './cast/cast.ts'
 import { clamp, ease } from './look.ts'
 import type { FullPainter } from './painter.ts'
@@ -93,6 +93,9 @@ export class Scene {
     for (let i = 0; i < w.bells.length; i++) { const b = w.bells[i]!, k = this.bells[i]; if (k && seen(b.x, b.y, 200)) bell(p, art, b, w.solids, k.a, k.ta) }
     for (const s of w.solids) if (s.kind === 'crate' && s.on && seen(s.x0, s.y0, 120)) crate(p, art, s)
   }
+
+  /** Patterns of sound, for the effects. */
+  get figures(): Sprite[] { return this.deep?.art.figures ?? [] }
 
   /** What lies in front of everybody. */
   front(w: World, v: View): void { if (w.place === 'well') this.deep?.front(w, v) }

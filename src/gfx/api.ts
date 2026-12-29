@@ -10,7 +10,7 @@ export interface View {
 
 export interface TextStyle {
   align?: 'left' | 'center' | 'right'
-  font?: 'display' | 'text' | 'old' // old: Cormorant Garamond, the quiet voice of the story; Caveat Brush for numbers and big words, Kalam bold for sentences
+  font?: 'display' | 'text' | 'old' // old: IM Fell English, cut in the seventeenth century, the quiet voice of the story; Caveat Brush for numbers and big words, Kalam bold for sentences
   outline?: number // width in the same units as size
   outlineColor?: number
   angle?: number
