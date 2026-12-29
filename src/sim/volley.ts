@@ -6,7 +6,8 @@
 //   on the ground   push    a short hop, for getting along
 //   rising          high    up and over
 //   at the top      flat    straight and fast, the strongest
-//   falling         smash   down into the ground
+//   falling         smash   down into the ground, but only out of its own jump. A ball that is merely coming
+//                           down at the end of a flight carries on in an ordinary arc
 //   just struck     tap     hardly anything: hammering the buttons gets nobody anywhere
 //
 // The same shot is the same every time. What happens after it still is rubber: it bounces and rolls.
@@ -34,7 +35,7 @@ const AIM = (5 * Math.PI) / 180
 export function shotFor(p: Ball): Shot5 {
   if (p.mode === 'hot' && p.modeT < Volley.soon) return 'tap'
   if (p.grounded) return 'push'
-  return p.vy < -Volley.top ? 'high' : p.vy > Volley.top ? 'smash' : 'flat'
+  return p.vy < -Volley.top ? 'high' : p.vy <= Volley.top ? 'flat' : p.jumped ? 'smash' : 'push'
 }
 
 const out = { x: 0, y: 0 }
@@ -83,6 +84,7 @@ export function launchShot(w: World, a: Ball, p: Ball): void {
   p.vx = v.x; p.vy = v.y
   p.spin = p.vx / p.r
   p.might = MIGHT[shot]
+  p.jumped = false // from here on it flies because it was struck
   p.power = shot === 'flat' || shot === 'smash' ? 1 : shot === 'high' ? 0.5 : 0.15
   p.slam = shot === 'smash'
   if (shot === 'push' || shot === 'tap') p.parryT *= 0.6

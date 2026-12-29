@@ -47,6 +47,8 @@ export function stepStory(w: World, from: number): void {
   }
   for (let i = from; i < w.events.length; i++) {
     const e = w.events[i]!
+    // Whoever held the gate at the wheel is gone, so its ropes run out.
+    if (e.type === 'kill' && e.kind === 'winder') for (const s of w.solids) if (s.kind === 'gate' && Math.abs(s.x0 - e.x) < 700) s.on = false
     if (e.type === 'launch' && w.silent) { w.silent = false; w.events.push({ type: 'firstSound' }) }
     if (e.type !== 'clash' || w.awake > 0) continue
     // The bell of a place takes both of them, at the same moment.

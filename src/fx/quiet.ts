@@ -106,7 +106,7 @@ export class Quiet {
       case 'tale': if (w.tales[e.tale]?.kind === 'place') this.title = { text: w.tales[e.tale]!.lines[0]!, under: w.tales[e.tale]!.lines[1] ?? '', t: -0.6 }; break
       case 'giant': if (e.act === 'waking') this.title = { text: 'Longshanks', under: 'the water-drawer', t: 0 }; break
       case 'firstSound': this.ring(w.balls[0].x, w.balls[0].y, 20, 1500, 5, 2.4, PALE, 0.8); this.lights(16, w.balls[0].x, w.balls[0].y - 30, 200, PALE); break
-      case 'wakeUp': this.wave = 0; this.wx = e.x; this.wy = e.y; this.flash = 0.8; for (let i = 0; i < 4; i++) this.figure(i, e.x, e.y, 900 + i * 420, 2.6 + i * 0.7, i % 2 ? PALE : WHITE); break
+      case 'wakeUp': this.title = { text: 'The first bell', under: 'Four more are silent. To be continued', t: -2.6 }; this.wave = 0; this.wx = e.x; this.wy = e.y; this.flash = 0.8; for (let i = 0; i < 4; i++) this.figure(i, e.x, e.y, 900 + i * 420, 2.6 + i * 0.7, i % 2 ? PALE : WHITE); break
       case 'opening': this.dark = 1; break
       default:
     }
