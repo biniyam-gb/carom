@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Carom</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M1 2 9 .8 17 1.7 30.6.9 31.2 12 30.5 22 31.3 31 20 30.4 9 31.2.8 30.5 1.5 18Z' fill='%23cfa76a'/%3E%3Cpath d='M11.8 3.2c5 0 8.9 3.6 8.7 8.8-.1 4.9-3.8 8.7-8.9 8.600C6.6 20.5 3 16.9 3.1 11.9 3.2 7 6.8 3.2 11.8 3.200Z' fill='%2317141f'/%3E%3Cpath d='M6 9.500C7 7.3 8.6 6.2 11 5.9 9.2 7 7.7 8 6 9.500Z' fill='%23fffaf0'/%3E%3Cpath d='M21 13.200c4.7 0 8 3.2 8 7.9 0 4.6-3.5 7.9-8.1 7.9-4.5 0-7.9-3.4-7.9-8 .1-4.5 3.5-7.8 8-7.800Z' fill='%23fffaf0' stroke='%2317141f' stroke-width='1.9'/%3E%3C/svg%3E" />
+    <!-- Here and not in the script, so the loading screen already has the handwriting. -->
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #cfa76a; }
+      #screen { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+      #boot {
+        position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px;
+        background: #cfa76a; color: #17141f; font: 400 32px/1.2 'Caveat Brush', cursive; text-align: center;
+      }
+      #boot p { margin: 0; max-width: 24em; overflow-wrap: anywhere; }
+    </style>
+  </head>
+  <body>
+    <canvas id="screen"></canvas>
+    <div id="boot" role="status">
+      <img src="/src/ui/balls.svg" width="216" height="110" alt="" />
+      <p>Loading Carom</p>
+      <noscript><p>Carom needs JavaScript, and it is turned off.</p></noscript>
+    </div>
+    <script>
+      // If the game cannot start, say why instead of leaving an empty page. The ui module removes the box with the first frame.
+      // Only the first reason counts: later errors usually follow from it.
+      let failed = false
+      const fail = (why) => {
+        const line = document.querySelector('#boot p')
+        if (!line || failed) return
+        failed = true
+        line.textContent = 'Carom could not start: ' + why
+      }
+      addEventListener('error', (e) => {
+        const from = e.target && (e.target.src || e.target.href)
+        fail(from ? 'could not load ' + from : ((e.error && e.error.message) || e.message) + ' (' + (e.filename || '').split('/').pop().split('?')[0] + ':' + e.lineno + ')')
+      }, true)
+      addEventListener('unhandledrejection', (e) => fail((e.reason && e.reason.message) || String(e.reason)))
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
