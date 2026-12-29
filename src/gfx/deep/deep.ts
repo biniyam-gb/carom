@@ -189,10 +189,8 @@ export class Deep {
   }
 
   private wheels(w: World): void {
-    for (const d of w.decor) if (d.kind === 'wheel') this.p.sprite(this.art.decor.wheel, d.x, d.y, d.size, d.size, this.spin, 1, mix(0xb8a6a4, 0xffffff, this.live))
+    for (const d of w.decor) if (d.kind === 'wheel') this.p.sprite(this.art.decor.wheel, d.x, d.y, d.size, d.size, w.enemies.find((e) => e.kind === 'winder' && Math.abs(e.homeX - d.x) < 400)?.folk?.wheel ?? 0, 1, mix(0xb8a6a4, 0xffffff, this.live))
   }
-  /** How far the winder's wheel has turned, in radians. */
-  spin = 0
 
   /** Gates, crates, the bell, lamps: whatever changes while one plays. */
   private things(w: World, v: View): void {

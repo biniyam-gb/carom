@@ -15,6 +15,7 @@ import { ram } from './enemy-ram.ts'
 import { shell } from './enemy-shell.ts'
 import { moveShots, spitter } from './enemy-shots.ts'
 import { wisp } from './enemy-wisp.ts'
+import { folkRadius, hitFolk, isFolk, makeFolk, stepFolk } from './folk.ts'
 import { easeOf } from './level.ts'
 import { DT, type Enemy, type EnemyKind, type World } from './types.ts'
 
@@ -22,7 +23,7 @@ export { weakSpot } from './enemy-hurt.ts'
 
 const KINDS: Record<EnemyKind, Kind> = { dummy, spitter, ram, shell, wisp, dredger: ram, winder: spitter, listener: wisp, knee: dummy, head: dummy }
 
-export const radiusOf = (kind: EnemyKind): number => KINDS[kind].r
+export const radiusOf = (kind: EnemyKind): number => (isFolk(kind) ? folkRadius(kind) : KINDS[kind].r)
 
 /** Seconds an enemy takes to appear. It cannot act or be hit meanwhile. */
 const APPEAR = 0.8
@@ -32,6 +33,7 @@ const APPEAR = 0.8
  * appears with a spawn event. A dummy placed well above the ground hangs in the air.
  */
 export function spawnEnemy(w: World, kind: EnemyKind, x: number, y: number): Enemy {
+  if (isFolk(kind)) { const e = makeFolk(w, kind, x, y); w.enemies.push(e); return e }
   const k = KINDS[kind], hp = Math.max(1, Math.round(k.hp() * Foes.health * easeOf(w).health))
   const e: Enemy = {
     id: w.nextId++, kind, x, y, px: x, py: y, vx: 0, vy: 0, r: k.r, face: x > (w.balls[0].x + w.balls[1].x) / 2 ? -1 : 1,
@@ -56,14 +58,14 @@ export function spawnEnemy(w: World, kind: EnemyKind, x: number, y: number): Ene
 }
 
 export function hitEnemy(w: World, e: Enemy, h: Hit): 'armor' | 'hit' | 'kill' | 'miss' {
-  return takeHit(w, e, KINDS[e.kind], h)
+  return e.folk ? hitFolk(w, e, h) : takeHit(w, e, KINDS[e.kind], h)
 }
 
-export function stepShots(w: World): void { moveShots(w, KINDS) }
+export function stepShots(w: World): void { moveShots(w, hitEnemy) }
 
 export function stepEnemies(w: World): void {
   dealTurns(w)
-  for (const e of w.enemies) stepOne(w, e)
+  for (const e of w.enemies) if (e.folk) stepFolk(w, e); else stepOne(w, e)
   let n = 0
   for (const e of w.enemies) if (e.act !== 'dead' || e.actT < e.actDur) w.enemies[n++] = e
   w.enemies.length = n

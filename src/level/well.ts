@@ -46,7 +46,7 @@ export function well(): Room {
       floor(11100, END, -690),
     ],
     enemies: [
-      { kind: 'dredger', x: 3000, y: -40 },
+      { kind: 'dredger', x: 2830, y: -40 }, { kind: 'dredger', x: 3170, y: -40 }, // two who work together, and look after each other
       { kind: 'dredger', x: 4400, y: -170 }, { kind: 'listener', x: 4600, y: -520 },
       { kind: 'winder', x: 6200, y: -740 },
       { kind: 'listener', x: 7560, y: -1150 }, { kind: 'listener', x: 8220, y: -1180 },
@@ -67,7 +67,7 @@ export function well(): Room {
       decor('lostbell', 1330, -70, 1), decor('carving', 1180, -250, 1),
       decor('lamp', 1660, 0, 1), decor('rest', 1700, 0), decor('pit', 2600, 0, 1), decor('silt', 3380, 0, 1.2), decor('cart', 3220, 0, 1), decor('ropes', 2900, -610, 1), decor('pipes', 3650, -130, 1), decor('cage', 3900, -600, 1),
       decor('rest', 4260, -130), decor('silt', 4760, -130, 0.8, true), decor('forks', 4540, -130, 1), decor('statue', 5360, -430, 1.05), decor('carving', 4840, -410, 0.9), decor('shaft', 5300, -1400, 1),
-      decor('rest', 5900, -690), decor('wheel', 6200, -760, 1.4), decor('ropes', 6330, -1400, 1.3), decor('lamp', 6620, -690, 1), decor('carving', 6860, -860, 1),
+      decor('rest', 5900, -690), decor('wheel', 6200, -850, 1.02), decor('ropes', 6330, -1400, 1.3), decor('lamp', 6620, -690, 1), decor('carving', 6860, -860, 1),
       decor('ropes', 7300, -1900, 1.6), decor('ropes', 8000, -1900, 1.8), decor('cage', 7700, -1500, 1.2), decor('shaft', 7900, -1900, 1.6), decor('water', 8400, 260, 1, false, 420), decor('bones', 8470, 260, 1), decor('forks', 8330, 260, 1.4), decor('pipes', 8640, -690, 1.2),
       decor('wick', 9080, -690), decor('rest', 8900, -690), decor('lamp', 9200, -690, 1.1), decor('carving', 9360, -850, 1),
       decor('pump', 9900, -560, 1.2), decor('buckets', 10800, -560, 1.3), decor('shaft', 10300, -2500, 2.4), decor('ropes', 10000, -2500, 2), decor('ropes', 10650, -2500, 2), decor('water', 10300, -560, 1, false, 1500),

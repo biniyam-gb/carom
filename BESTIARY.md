@@ -2,6 +2,8 @@
 
 The client: "I want the enemies to be unique, purposeful and real. For example a large enemy with long legs that, when you hit him on his legs, becomes disoriented."
 
+**What is built (29 December):** the people of the Well in `src/sim/folk.ts` and `src/gfx/deep/folk.ts`: the carrier (dredger), the turner (winder) and the listener. The client's wish is enemies that are dynamic and feel *alive*. The long-legged giant below was only their example of that: do not build it unless they ask.
+
 ## Three rules for every one of them
 
 1. **It had a job, and still does it.** Undisturbed, each goes about its old work, in silence. You can watch it, learn its rhythm, and often pass without a fight. What it carries is its tool, and its attack is its work turned against you.

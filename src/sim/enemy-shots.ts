@@ -4,10 +4,11 @@
 import { reach, threaten } from './combat.ts'
 import { clearPath, hazardAt, touch } from './collide.ts'
 import { aiming, askTurn, attack, faceTo, rest, setAct, targetOf, turnsOf, windup, type Kind } from './enemy-core.ts'
-import { causeOf, takeHit } from './enemy-hurt.ts'
+import { causeOf } from './enemy-hurt.ts'
+import type { hitEnemy } from './enemies.ts'
 import { define, num } from '../tuning.ts'
 import { easeOf } from './level.ts'
-import { DT, type Enemy, type EnemyKind, type Shot, type World } from './types.ts'
+import { DT, type Enemy, type Shot, type World } from './types.ts'
 
 export const Spitter = define('Spitter', {
   health: num(24, 5, 200, 1, 'Health'),
@@ -71,7 +72,7 @@ function gone(w: World, s: Shot, dx: number, dy: number): void {
 }
 
 /** Flight, terrain, balls while it belongs to an enemy, enemies once it was sent back. */
-export function moveShots(w: World, kinds: Record<EnemyKind, Kind>): void {
+export function moveShots(w: World, hit: typeof hitEnemy): void {
   if (!w.shots.length) return
   for (const s of w.shots) {
     s.px = s.x
@@ -87,7 +88,7 @@ export function moveShots(w: World, kinds: Record<EnemyKind, Kind>): void {
     if (wall) { gone(w, s, wall.nx, wall.ny); continue }
     if (s.x < w.bounds.x0 - 200 || s.x > w.bounds.x1 + 200 || s.y < w.bounds.y0 - 400 || s.y > w.bounds.y1 + 100) { s.life = 0; continue }
     if (s.side === 'enemy') againstBalls(w, s, dx, dy)
-    else againstEnemies(w, s, dx, dy, kinds)
+    else againstEnemies(w, s, dx, dy, hit)
   }
   let n = 0
   for (const s of w.shots) if (s.life > 0) w.shots[n++] = s
@@ -125,11 +126,11 @@ function follow(w: World, s: Shot): void {
   s.vy = Math.sin(a) * v
 }
 
-function againstEnemies(w: World, s: Shot, dx: number, dy: number, kinds: Record<EnemyKind, Kind>): void {
+function againstEnemies(w: World, s: Shot, dx: number, dy: number, hit: typeof hitEnemy): void {
   for (const e of w.enemies) {
     if (e.act === 'dead' || e.act === 'spawn' || Math.hypot(e.x - s.x, e.y - s.y) > e.r + s.r * 1.4) continue
     const nx = s.x - e.x, ny = s.y - e.y, l = Math.hypot(nx, ny) || 1
-    const how = takeHit(w, e, kinds[e.kind], { by: -1, x: e.x + (nx / l) * e.r, y: e.y + (ny / l) * e.r, dx, dy, dmg: s.dmg, size: 0.9, chain: 0, clash: false })
+    const how = hit(w, e, { by: -1, x: e.x + (nx / l) * e.r, y: e.y + (ny / l) * e.r, dx, dy, dmg: s.dmg, size: 0.9, chain: 0, clash: false })
     if (how === 'miss') continue
     gone(w, s, -dx, -dy)
     return

@@ -83,6 +83,32 @@ export interface Enemy {
   token: boolean // holds permission to attack
   homeX: number; homeY: number
   ai: Record<string, number> // private numbers of the enemy module
+  folk?: Folk // only for the people of the story (folk.ts)
+}
+
+export type FolkMood =
+  // the carrier
+  | 'work' | 'scoop' | 'dump' | 'listen' | 'look' | 'search' | 'wind' | 'swing' | 'rest' | 'reel' | 'fallen' | 'fetch' | 'pick' | 'help' | 'nudge' | 'blind'
+  // the turner
+  | 'crank' | 'glance' | 'aimToss' | 'ride' | 'dizzy' | 'back'
+  // the listener
+  | 'hang' | 'startle' | 'flutter' | 'curious' | 'perch' | 'poise' | 'dive' | 'gasp' | 'tumble' | 'home'
+  | 'sleep'
+export interface Folk {
+  mood: FolkMood
+  t: number; dur: number // seconds in this mood, and how long it is meant to last
+  nerve: number // 0 calm, about 1 beside itself
+  tx: number; ty: number // where the last noise was, or where it is going
+  heard: number // seconds since it heard anything
+  toHeap: boolean
+  fill: number // 0..1, silt in the bucket
+  load: { on: boolean; x: number; y: number; vx: number; vy: number; a: number; va: number } // the bucket; on: on his back
+  wheel: number; spin: number // the turner's wheel, radians and radians a second
+  perch: number // the ball a listener sits on, or -1
+  helped: boolean // a friend has already woken this one once
+  seed: number
+  met: [number, number] // each ball is hit once a blow
+  cool: number
 }
 
 export interface Shot {

@@ -11,6 +11,7 @@ import type { FullPainter } from './painter.ts'
 import { bell, checkpoint, contact, crate, gate } from './props.ts'
 import { Terrain } from './terrain.ts'
 import { Deep } from './deep/deep.ts'
+import { FolkArt } from './deep/folk.ts'
 import { Heroes } from './deep/heroes.ts'
 
 export class Scene {
@@ -21,6 +22,7 @@ export class Scene {
   private terrain: Terrain | null = null
   private deep: Deep | null = null
   private heroes: Heroes | null = null
+  private folk: FolkArt | null = null
   private pending: World | null = null
   private gates = new Map<number, { shut: number; v: number }>()
   private flags: number[] = []
@@ -38,7 +40,7 @@ export class Scene {
   }
 
   event(e: SimEvent, w: World): void {
-    this.cast.event(e, w)
+    if (w.place === 'test') this.cast.event(e, w)
     this.deep?.event(e, w)
     this.heroes?.event(e, w)
     if (e.type !== 'bell') return
@@ -53,9 +55,10 @@ export class Scene {
     // Plants stop swaying as well while time stands still.
     this.t += dt * (1 - this.held)
     this.impact.t = Math.max(0, this.impact.t - dt)
-    this.cast.update(w, dt)
+    if (w.place === 'test') this.cast.update(w, dt)
     this.deep?.update(w, dt)
     this.heroes?.update(w, dt)
+    this.folk?.update(w, dt)
 
     const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n
     for (const s of w.solids) {
@@ -75,7 +78,7 @@ export class Scene {
 
   back(p: FullPainter, w: World, _a: number, v: View): void {
     if (w.place === 'well') {
-      if (!this.deep) { this.deep = new Deep(p); this.heroes = new Heroes(p); this.cast.build(p) }
+      if (!this.deep) { this.deep = new Deep(p); this.heroes = new Heroes(p); this.folk = new FolkArt(p) }
       if (this.pending) { this.deep.build(this.pending); this.pending = null }
       this.deep.back(w, v)
       return
@@ -102,9 +105,7 @@ export class Scene {
 
   actors(p: FullPainter, w: World, a: number, v: View): void {
     if (w.place === 'well') {
-      this.cast.impact = 0
-      this.cast.enemies(p, w, a, v)
-      this.cast.shots(p, w, a, v)
+      this.folk?.draw(p, w, a, v)
       this.heroes?.draw(p, w, a, v)
       return
     }
