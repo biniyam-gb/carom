@@ -11,7 +11,6 @@ import { hitEnemy } from './enemies.ts'
 import { Moves, heat, jumpWhileHot, say, shock, slingOf, startWhirl, stepWhirl, twinLeap } from './moves.ts'
 import { findPath, lengthOf } from './path.ts'
 import { DT, other, type Ball, type BallId, type World } from './types.ts'
-import { launchShot, shotFor, shotSpeed, volleySeek } from './volley.ts'
 
 export const Move = define('Movement', {
   rule: choice('loft', {
@@ -19,8 +18,7 @@ export const Move = define('Movement', {
     loft: 'Lifted cue',
     snap: '16 directions',
     leap: 'Leapfrog',
-    volley: 'Volleyball',
-  }, 'Launch direction', 'Cue: straight along the line between the balls. Lifted cue: the same, but flat shots rise a little. 16 directions: the line snaps to fixed angles. Leapfrog: the partner goes up and over while the striker shoots on underneath, so taking turns travels. Volleyball: Ink always sends Chalk right, Chalk always sends Ink left, and the moment decides the height'),
+  }, 'Launch direction', 'Cue: straight along the line between the balls. Lifted cue: the same, but flat shots rise a little. 16 directions: the line snaps to fixed angles. Leapfrog: the partner goes up and over while the striker shoots on underneath, so taking turns travels'),
   limit: choice('rally', {
     rally: 'Rally',
     cooldown: 'Cooldown',
@@ -82,10 +80,10 @@ export function makeBall(id: BallId, x: number, y: number, pips = Rules.pips): B
   return {
     id, x, y, px: x, py: y, vx: 0, vy: 0, r: BALL_R, angle: 0, pangle: 0, spin: 0,
     mode: 'free', modeT: 0, parryT: 0, grounded: false, gnx: 0, gny: -1, airT: 0, restT: 0, jumped: false,
-    jumpBuf: 0, strikeBuf: 0, charges: 1, recharge: 0, seek: { sx: x, sy: y, ghost: false, slid: 0, path: null, at: 0, length: 0, drive: false, shot: 'push', x, y },
+    jumpBuf: 0, strikeBuf: 0, charges: 1, recharge: 0, seek: { sx: x, sy: y, ghost: false, slid: 0, path: null, at: 0, length: 0, drive: false },
     chain: 0, walls: 0, power: 0, hp: pips, maxHp: pips, inv: 0, down: false, wake: 0,
     safeX: x, safeY: y, guard: 0, from: { x, y },
-    touched: false, floorT: 9, wallT: 9, wallX: 0, jumpT: 9, skips: 0, slam: false, pierce: false, might: 1,
+    touched: false, floorT: 9, wallT: 9, wallX: 0, jumpT: 9, skips: 0, slam: false, pierce: false,
   }
 }
 
@@ -144,7 +142,7 @@ function line(sx: number, sy: number, b: Mover): { x: number; y: number; d: numb
   return d < 1 ? { x: 0, y: -1, d: 0 } : { x: x / d, y: y / d, d }
 }
 
-export function growRally(w: World, by: BallId, amount: number): void {
+function growRally(w: World, by: BallId, amount: number): void {
   const r = w.rally
   // Only taking turns makes it grow; the same ball twice merely keeps it alive.
   if (r.last !== by && r.dry <= Move.tire) {
@@ -233,7 +231,7 @@ function clash(w: World, s0: { x: number; y: number }, s1: { x: number; y: numbe
 const rallyPower = (w: World): number => 1 + Math.min(w.rally.count, MAX_RALLY) * Hits.rally
 
 /** A strike comes back. */
-export function give(w: World, b: Ball): void {
+function give(w: World, b: Ball): void {
   const most = Move.limit === 'stock' ? 3 : 1
   if (b.down || b.charges >= most) return
   b.charges = Move.limit === 'stock' ? Math.min(most, b.charges + 1) : most
@@ -302,7 +300,6 @@ function tryStrike(w: World, b: Ball): void {
   aim(w, b.seek, b, p)
   // Striking again before the partner has touched anything drives it home. Judged now, by what the player sees.
   b.seek.drive = w.rally.last === b.id && !p.touched && !p.grounded
-  if (Move.rule === 'volley') { b.seek.drive = false; b.seek.shot = shotFor(p); b.seek.x = p.x; b.seek.y = p.y; b.seek.ghost = false; b.seek.path = null }
   w.events.push({ type: 'seek', ball: b.id, x: b.x, y: b.y, tx: p.x, ty: p.y, ghost: b.seek.ghost })
 }
 
@@ -439,7 +436,6 @@ function breakCrate(w: World, b: Ball, c: Contact): void {
 
 function moveSeeker(w: World, b: Ball): void {
   const p = w.balls[other(b.id)], both = p.mode === 'seek'
-  if (Move.rule === 'volley' && !both) { if (volleySeek(b, p)) launchShot(w, b, p); return }
   const v = seekSpeed(b.seek), to = heading(w, b.seek, b.x, b.y, b.r, p)
   const gx = to.x - b.x, gy = to.y - b.y, left = Math.hypot(gx, gy) || 1
   // Never past the point it is heading for, so it cannot swing back and forth around it.
@@ -482,7 +478,7 @@ function hitThings(w: World, b: Ball): void {
     // Moving away already: it was hit on the way in, or it just started next to it.
     if (d > e.r + b.r * 0.6 && b.vx * nx + b.vy * ny > v * d * 0.35) continue
     const strong = Math.min(1.7, 0.5 + (0.5 * v) / Move.speed)
-    const dmg = Hits.damage * b.might * (seeking ? Hits.seekDamage : strong) * rallyPower(w) * (1 + b.chain * Hits.chain)
+    const dmg = Hits.damage * (seeking ? Hits.seekDamage : strong) * rallyPower(w) * (1 + b.chain * Hits.chain)
     const size = Math.min(1, (dmg / Hits.damage - 0.4) / 2.2)
     const how = hitEnemy(w, e, { by: b.id, x: e.x + (nx / (d || 1)) * e.r, y: e.y + (ny / (d || 1)) * e.r, dx: b.vx / v, dy: b.vy / v, dmg, size: Math.max(0, size), chain: b.chain, clash: false })
     if (how === 'miss') continue
@@ -580,10 +576,7 @@ export function stepBalls(w: World): void {
   if (w.whirl) { stepWhirl(w); return }
   for (const b of w.balls) { tryJump(w, b); tryStrike(w, b) }
   for (const b of w.balls) {
-    const o = w.balls[other(b.id)]
     if (b.mode === 'seek') moveSeeker(w, b)
-    // Volleyball: whoever is about to be struck waits in the air, so the shot starts where it was seen.
-    else if (Move.rule === 'volley' && o.mode === 'seek' && !b.grounded) { b.vx = b.vy = 0 }
     else moveBall(w, b)
   }
   separate(w)
@@ -641,15 +634,6 @@ export function preview(w: World, striker: BallId): Preview {
     return o
   }
   b.x = real.x; b.y = real.y; b.vx = real.vx; b.vy = real.vy; b.r = real.r
-  if (Move.rule === 'volley') {
-    const hop = w.held.on && w.held.orders[real.id].jump && real.grounded
-    const v = shotSpeed(w, striker, b, hop ? 'high' : shotFor(real))
-    b.vx = v.x; b.vy = v.y
-    o.ghost = false
-    o.dx = Math.sign(v.x); o.dy = 0
-    fly(w, b, o)
-    return o
-  }
   // The partner keeps moving while the striker is on its way.
   const k = ghostBall.seek
   aimCached(w, striker, k, a, b)

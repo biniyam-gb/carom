@@ -10,7 +10,6 @@ import { createPainter } from './gfx/painter.ts'
 import { Scene } from './gfx/scene.ts'
 import { Input } from './input/input.ts'
 import { settings, type Action } from './settings.ts'
-import { Move } from './sim/balls.ts'
 import { hurt, reach } from './sim/combat.ts'
 import { spawnEnemy } from './sim/enemies.ts'
 import { startFight } from './sim/fight.ts'
@@ -105,29 +104,6 @@ const ui = new Ui({
   ],
 }, input)
 
-// Two sets of rules side by side, for as long as it is open which one is better. V goes from one to the other.
-const KEPT = 'carom.rules', pick = document.createElement('div')
-function rules(volley: boolean): void {
-  Move.rule = volley ? 'volley' : 'loft'
-  localStorage.setItem(KEPT, Move.rule)
-  pick.innerHTML = ''
-  for (const [name, on] of [['Volleyball', volley], ['Before', !volley]] as const) {
-    const b = document.createElement('button')
-    b.textContent = name
-    b.tabIndex = -1
-    b.style.cssText = `font:400 16px "IM Fell English",serif;padding:3px 11px;border:1px solid #ffe9c8;cursor:pointer;background:${on ? '#ffe9c8' : 'transparent'};color:${on ? '#140a14' : '#ffe9c8'}`
-    b.onclick = () => { if (!on) rules(!volley); b.blur() }
-    pick.append(b)
-  }
-  const hint = document.createElement('span')
-  hint.textContent = 'V'
-  hint.style.cssText = 'font:400 15px "IM Fell English",serif;color:#ffe9c8;margin-left:8px;opacity:.75'
-  pick.append(hint)
-}
-pick.style.cssText = 'position:fixed;left:44px;top:10px;z-index:5;display:flex;align-items:center'
-document.body.append(pick)
-addEventListener('keydown', (e) => { if (e.code === 'KeyV' && !e.repeat && !ui.paused && !(e.target instanceof HTMLInputElement)) rules(Move.rule !== 'volley') })
-
 function resize(): void { painter.resize(innerWidth, innerHeight, settings.resolution) }
 addEventListener('resize', resize)
 for (const kind of ['pointerdown', 'keydown'] as const) addEventListener(kind, () => audio.unlock())
@@ -211,7 +187,6 @@ function draw(): void {
 await painter.ready
 resize()
 // Switching between the two versions keeps the place, so the same spot can be compared.
-rules(localStorage.getItem(KEPT) !== 'loft')
 start(undefined, true)
 document.getElementById('boot')?.remove()
 void audio.load()

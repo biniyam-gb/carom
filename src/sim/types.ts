@@ -14,9 +14,6 @@ export const other = (b: BallId): BallId => (b === 0 ? 1 : 0)
 /** free: rolling or falling. seek: flying at its partner after a strike press. hot: just launched, a projectile. */
 export type BallMode = 'free' | 'seek' | 'hot'
 
-/** Volleyball: which of its five shots a strike will be. Decided when the button is pressed. */
-export type Shot5 = 'push' | 'tap' | 'high' | 'flat' | 'smash'
-
 export interface Ball {
   id: BallId
   x: number; y: number
@@ -36,7 +33,7 @@ export interface Ball {
   charges: number // strikes left
   recharge: number // 0..1 towards the next charge, where the active rule uses time
   /** Where the strike started. path: points round an obstacle, at: the next one. ghost: sealed off, so it passes through walls. */
-  seek: { sx: number; sy: number; ghost: boolean; slid: number; path: number[] | null; at: number; length: number; drive: boolean; shot: Shot5; x: number; y: number }
+  seek: { sx: number; sy: number; ghost: boolean; slid: number; path: number[] | null; at: number; length: number; drive: boolean }
   chain: number // enemies hit since it was last launched
   walls: number // wall bounces since it was last launched
   power: number // 0..1, how strong the last launch was
@@ -53,7 +50,6 @@ export interface Ball {
   skips: number // in a row
   slam: boolean // stomped: the next floor it meets shakes
   pierce: boolean // driven: goes through enemies
-  might: number // multiplies the damage of this flight
   from: { x: number; y: number } // where its last launch began
 }
 
@@ -142,7 +138,7 @@ export interface Giant {
 }
 export interface Checkpoint { x: number; y: number; lit: boolean }
 /** A prompt that shows while a ball is inside. {inkJump} and friends become the bound key or button. */
-export interface Sign { x: number; y: number; w: number; h: number; text: string; seen: number; volley?: string } // volley: what it says under those rules
+export interface Sign { x: number; y: number; w: number; h: number; text: string; seen: number }
 
 export interface Fight {
   on: boolean
