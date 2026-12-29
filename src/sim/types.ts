@@ -50,7 +50,6 @@ export interface Ball {
   skips: number // in a row
   slam: boolean // stomped: the next floor it meets shakes
   pierce: boolean // driven: goes through enemies
-  climb: number // running up a wall: the sideways speed it takes over the top, 0 = not climbing
   from: { x: number; y: number } // where its last launch began
 }
 
@@ -188,8 +187,6 @@ export interface World {
   spawn: { x: number; y: number }
   over: { t: number; cause: string } | null // both balls down; a retry follows by itself
   assist: { invincible: boolean; aim: boolean; slowTelegraphs: boolean; level: 'gentle' | 'normal' | 'hard' }
-  /** Other rules for moving the two balls, when a different version is being tried. */
-  rule: ((w: World) => void) | null
   /** Time stands still on purpose, and the balls take orders that happen when it goes on. */
   held: { on: boolean; orders: [Order, Order] }
   /** The two are spinning round each other. x, y is the middle, size the distance of each ball from it. */

@@ -25,7 +25,7 @@ function paperAt(w: World, x: number): number {
 }
 
 /** A piece of outline that really touches air. Going from a to b, the ground is on the right. */
-interface Edge { ax: number; ay: number; bx: number; by: number; nx: number; ny: number; len: number; turn: number }
+export interface Edge { ax: number; ay: number; bx: number; by: number; nx: number; ny: number; len: number; turn: number }
 
 export class Terrain {
   readonly art: Studies
@@ -104,7 +104,7 @@ function inside(s: Solid, ax: number, ay: number, bx: number, by: number): [numb
   return t1 - t0 > 1e-4 ? [t0, t1] : null
 }
 
-function open(s: Solid, all: Solid[]): Edge[] {
+export function open(s: Solid, all: Solid[]): Edge[] {
   const p = s.pts, n = p.length, out: Edge[] = []
   for (let i = 0; i < n; i += 2) {
     const ax = p[i]!, ay = p[i + 1]!, bx = p[(i + 2) % n]!, by = p[(i + 3) % n]!, l = Math.hypot(bx - ax, by - ay) || 1
@@ -120,13 +120,13 @@ function open(s: Solid, all: Solid[]): Edge[] {
   return out
 }
 
-const solidAt = (body: Solid[], x: number, y: number): boolean => body.some((s) => inside(s, x - 0.5, y, x + 0.5, y) !== null)
+export const solidAt = (body: Solid[], x: number, y: number): boolean => body.some((s) => inside(s, x - 0.5, y, x + 0.5, y) !== null)
 /** Is a whole rectangle round a point inside the ground? */
 const buried = (body: Solid[], x: number, y: number, w: number, h: number): boolean =>
   solidAt(body, x - w / 2, y - h / 2) && solidAt(body, x + w / 2, y - h / 2) && solidAt(body, x - w / 2, y + h / 2) && solidAt(body, x + w / 2, y + h / 2) && solidAt(body, x, y)
 
 /** Cuts a convex shape into upright strips, so that a colour can change along it. */
-function slabs(p: number[], width: number): number[][] {
+export function slabs(p: number[], width: number): number[][] {
   const xs = p.filter((_, i) => i % 2 === 0), x0 = Math.min(...xs), x1 = Math.max(...xs), out: number[][] = []
   const cut = (q: number[], at: number, left: boolean): number[] => {
     const r: number[] = [], n = q.length

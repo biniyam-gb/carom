@@ -32,6 +32,8 @@ export function bakeBeasts(at: Atlas): Beasts {
 const POSES: Record<Enemy['kind'], (g: Rig, b: Beasts, e: Enemy, m: Mood) => void> = {
   shell: (g, b, e, m) => poseSnail(g, b, e, m), ram: (g, b, e, m) => poseBoar(g, b, e, m), spitter: (g, b, e, m) => poseToad(g, b, e, m),
   wisp: (g, b, e, m) => poseMoth(g, b, e, m), dummy: (g, b, e, m) => poseDoll(g, b, e, m),
+  dredger: (g, b, e, m) => poseBoar(g, b, e, m), winder: (g, b, e, m) => poseToad(g, b, e, m), listener: (g, b, e, m) => poseMoth(g, b, e, m),
+  knee: (g, b, e, m) => poseDoll(g, b, e, m), head: (g, b, e, m) => poseDoll(g, b, e, m),
 }
 export function pose(g: Rig, b: Beasts, e: Enemy, m: Mood): void { POSES[e.kind](g, b, e, m) }
 

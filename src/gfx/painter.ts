@@ -39,7 +39,9 @@ export interface FullPainter extends Painter {
   /** The tiling grain of the paper. Any grey picture; its contrast is evened out here. */
   setGrain(c: HTMLCanvasElement | OffscreenCanvas): void
   /** Paper wherever the mesh is, in the mesh's colours. flat 0..1 turns it into one plain colour. border: how much darker the corners of the view are. */
-  drawPaper(m: Mesh, flat?: number, color?: number, border?: number): void
+  drawPaper(m: Mesh, flat?: number, color?: number, border?: number, grain?: number): void
+  /** Meshes fade towards one tone, 0 not at all, 1 completely. For places without colour. Stays until changed. */
+  grade(tone: number, k: number): void
   /** Drawings from the pages, laid out in one mesh. */
   drawSheet(m: Mesh, look?: MeshLook): void
 }
@@ -69,6 +71,8 @@ export function createPainter(canvas: HTMLCanvasElement): FullPainter {
 
   const glyphs = new Glyphs()
   const meshes = new Set<LiveMesh>()
+  let gradeTone = 0xffffff, gradeK = 0
+  const sendGrade = (p: Prog): void => gl.uniform4f(p.u.u_grade!, (gradeTone >> 16) / 255, ((gradeTone >> 8) & 255) / 255, (gradeTone & 255) / 255, gradeK)
   let rough = 0 // how dry the brush is, in the top byte of the kind word
   let grain: Uint8Array | null = null, grainSize = 0, grainTex: WebGLTexture | null = null
   let nextMesh = 1
@@ -120,8 +124,8 @@ export function createPainter(canvas: HTMLCanvasElement): FullPainter {
     gl.uniform1i(shape.u.u_pages!, 2); gl.uniform1i(shape.u.u_grain!, 1)
     pageTex = blank(); pagesIn = 0
     uploadGrain()
-    sheet = program(SHEET_VS, SHEET_FS, ['u_wx', 'u_wy', 'u_off', 'u_tint', 'u_pages'])
-    paper = program(PAPER_VS, PAPER_FS, ['u_wx', 'u_wy', 'u_look', 'u_flat', 'u_grain'])
+    sheet = program(SHEET_VS, SHEET_FS, ['u_wx', 'u_wy', 'u_off', 'u_tint', 'u_pages', 'u_grade'])
+    paper = program(PAPER_VS, PAPER_FS, ['u_wx', 'u_wy', 'u_look', 'u_flat', 'u_grain', 'u_grade'])
     // Letters in slot 0, grain in 1, pages in 2. Two kinds of texture may never share a slot.
     gl.useProgram(sheet.p); gl.uniform1i(sheet.u.u_pages!, 2)
     gl.useProgram(paper.p); gl.uniform1i(paper.u.u_grain!, 1)
@@ -448,13 +452,15 @@ export function createPainter(canvas: HTMLCanvasElement): FullPainter {
       for (let i = 0; i < m; i++) grain[i] = Math.max(0, Math.min(255, 128 + ((v[i]! - mean) / dev) * 34))
       uploadGrain()
     },
-    drawPaper(h, flat = 0, color = 0xfffaf0, border = 0.11) {
+    grade(tone, k) { gradeTone = tone; gradeK = k },
+    drawPaper(h, flat = 0, color = 0xfffaf0, border = 0.11, tooth = 0.3) {
       flush()
       const m = h as LiveMesh
       draws++
       if (lost || !drawing || !m.vao) return
       use(paper)
-      gl.uniform4f(paper.u.u_look!, 0.3, 0.07, border, flat)
+      gl.uniform4f(paper.u.u_look!, tooth, tooth * 0.23, border, flat)
+      sendGrade(paper)
       gl.uniform3f(paper.u.u_flat!, (color >> 16) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255)
       gl.disable(gl.BLEND) // nothing lies under the paper, and not mixing saves time on every pixel of the screen
       gl.bindVertexArray(m.vao)
@@ -468,6 +474,7 @@ export function createPainter(canvas: HTMLCanvasElement): FullPainter {
       if (lost || !drawing || !m.vao || m.n === 0) return
       uploadPages()
       place(sheet, look)
+      sendGrade(sheet)
       gl.uniform3f(sheet.u.u_off!, look.x ?? 0, look.y ?? 0, look.time ?? 0)
       gl.uniform4f(sheet.u.u_tint!, (tint >> 16) / 255, ((tint >> 8) & 255) / 255, (tint & 255) / 255, look.tintA ?? 1)
       gl.bindVertexArray(m.vao)

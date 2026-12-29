@@ -12,7 +12,7 @@ import { pose, type Beasts, type Mood } from './beasts.ts'
 import { EDGE, RING_TIGHT, RING_WIDE, type Marks } from './marks.ts'
 import type { Rig } from './rig.ts'
 
-const TOP: Record<EnemyKind, number> = { dummy: 54, spitter: 46, ram: 54, shell: 60, wisp: 52 } // from the middle to above its head
+const TOP: Record<EnemyKind, number> = { dummy: 54, spitter: 46, ram: 54, shell: 60, wisp: 52, dredger: 54, winder: 46, listener: 52, knee: 40, head: 60 } // from the middle to above its head
 
 export class BeastActor {
   readonly q = new Squish()

@@ -80,6 +80,7 @@ export const isDangerous = (e: Enemy): boolean => e.act === 'attack' && (e.kind 
 
 const CAUSE: Record<EnemyKind, string> = {
   dummy: 'a dummy', spitter: "a spitter's shot", ram: 'a charging ram', shell: "a shell's slam", wisp: 'a diving wisp',
+  dredger: "a dredger's bucket", winder: "a winder's handle", listener: 'a listener', knee: 'Longshanks', head: 'Longshanks',
 }
 export const causeOf = (k: EnemyKind): string => CAUSE[k]
 

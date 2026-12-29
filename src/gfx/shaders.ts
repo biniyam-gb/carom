@@ -167,8 +167,12 @@ precision mediump float;
 in highp vec3 v_uv;
 in vec4 v_col;
 uniform mediump sampler2DArray u_pages;
+uniform vec4 u_grade; // the one tone everything fades towards, and how far
 out vec4 o;
-void main() { o = texture(u_pages, v_uv, -.3) * v_col; }`
+void main() {
+  o = texture(u_pages, v_uv, -.3) * v_col;
+  o.rgb = mix(o.rgb, dot(o.rgb, vec3(.3, .55, .15)) * u_grade.rgb, u_grade.a);
+}`
 
 // The sheet itself. It covers the whole screen, so it does as little as possible for each pixel:
 // the colour of the place, the grain once close and once stretched for the mottling, darker borders.
@@ -193,10 +197,14 @@ in vec3 v_col;
 uniform sampler2D u_grain;
 uniform vec4 u_look; // grain, mottling, dark borders, how far it is turned to one plain colour
 uniform vec3 u_flat;
+uniform vec4 u_grade;
 out vec4 o;
 void main() {
   float g = texture(u_grain, v_g).r - .5, m = texture(u_grain, v_m, 3.).r - .5;
   vec2 q = v_s * v_s;
   float k = 1. + g * u_look.x + m * u_look.y - (q.x * q.x + q.y * q.y) * u_look.z;
-  o = vec4(mix(v_col * k, u_flat, u_look.w), 1.);
+  vec3 q3 = v_col * k;
+  // The grain also hides the steps a dark gradient would show.
+  q3 = mix(q3, dot(q3, vec3(.3, .55, .15)) * u_grade.rgb, u_grade.a);
+  o = vec4(mix(q3, u_flat, u_look.w), 1.);
 }`

@@ -36,7 +36,7 @@ export function createWorld(room: Room, seed = 1, at?: { x: number; y: number },
     rally: { count: 0, best: 0, last: -1, t: 0, dry: 0 }, style: { points: 0, rank: 0, recent: [] },
     fight: { on: false, wave: 0, waves: 0, left: 0, restT: 0, intensity: 0 },
     bounds: room.bounds, spawn: { ...p }, over: null,
-    assist: { invincible: false, aim: true, slowTelegraphs: false, level }, nextId: 1, fresh: null, rule: null,
+    assist: { invincible: false, aim: true, slowTelegraphs: false, level }, nextId: 1, fresh: null,
     place: room.place ?? 'test', awake: 0, noises: [], decor: room.decor ?? [], giant: null, resonance: 0, resting: 0,
     tales: (room.tales ?? []).map((t) => ({ who: '', ...t, near: false, t: 0, told: false })),
     opening: fresh && room.place === 'well' ? { t: 0 } : null, silent: fresh && room.place === 'well',
@@ -80,7 +80,7 @@ export function step(w: World, presses: Press[]): void {
     for (const e of w.enemies) { e.px = e.x; e.py = e.y }
     for (const s of w.shots) { s.px = s.x; s.py = s.y }
     for (const b of w.bells) b.t += DT
-    ;(w.rule ?? stepBalls)(w)
+    stepBalls(w)
     stepEnemies(w)
     stepShots(w)
     if (w.giant) stepGiant(w)

@@ -3,15 +3,15 @@
 
 import type { Painter } from '../gfx/api.ts'
 import { C } from '../palette.ts'
-import { SIDES, settings } from '../settings.ts'
+import { settings } from '../settings.ts'
 import { preview } from '../sim/balls.ts'
 import { other, type BallId, type World } from '../sim/types.ts'
 import { clamp01, creep, lerp } from './ease.ts'
 import type { Strokes } from './strokes.ts'
 
 /** A worked out path, kept for a few frames. */
-interface Path { pts: Float32Array; n: number; ghost: boolean; hit: number; self: boolean; rests: boolean; key: number; tick: number; x: number; y: number }
-const path = (): Path => ({ pts: new Float32Array(340), n: 0, ghost: false, hit: -1, self: false, rests: false, key: 0, tick: -99, x: 0, y: 0 })
+interface Path { pts: Float32Array; n: number; ghost: boolean; hit: number; self: boolean; key: number; tick: number; x: number; y: number }
+const path = (): Path => ({ pts: new Float32Array(160), n: 0, ghost: false, hit: -1, self: false, key: 0, tick: -99, x: 0, y: 0 })
 
 export class Aim {
   private seen: [number, number] = [0, 0]
@@ -32,7 +32,7 @@ export class Aim {
     const key = (w.held.on ? 1 : 0) | (q0[0].jump ? 2 : 0) | (q0[0].strike ? 4 : 0) | (q0[1].jump ? 8 : 0) | (q0[1].strike ? 16 : 0) | (w.whirl ? 32 : 0)
     if (o.key === key && old >= 0 && old < (w.whirl ? 1 : a.restT > 0.1 && t.restT > 0.1 ? 12 : 3)) return o
     const q = preview(w, striker)
-    o.n = Math.min(q.n, o.pts.length >> 1); o.ghost = q.ghost; o.hit = q.hit; o.self = q.self; o.rests = q.rests; o.key = key; o.tick = w.tick; o.x = t.x; o.y = t.y
+    o.n = Math.min(q.n, o.pts.length >> 1); o.ghost = q.ghost; o.hit = q.hit; o.self = q.self; o.key = key; o.tick = w.tick; o.x = t.x; o.y = t.y
     for (let i = 0; i < o.n * 2; i++) o.pts[i] = q.pts[i]!
     return o
   }
@@ -50,18 +50,14 @@ export class Aim {
 
   /** beat: which drawing it is. */
   draw(p: Painter, s: Strokes, w: World, a: number, strong: number, beat: number): void {
-    if (SIDES) return // that version draws its own
     const o = w.held.orders
     // Both strike: they meet, and neither path will happen.
     if (w.held.on && o[0].strike && o[1].strike) return
     for (const b of w.balls) {
       if (b.down || (b.mode === 'seek' && !w.whirl)) continue
       // While planning, the strike that was ordered is bold and the other one steps back.
-      const chosen = o[b.id].strike, up = w.balls[other(b.id)]
-      // A jumping partner is being aimed: its line swings with the jump, so that is the one to read.
-      const aimed = !w.held.on && !w.whirl && up.mode === 'free' && !up.grounded && up.jumped
-      const bold = w.held.on ? (chosen ? 1.55 : o[0].strike || o[1].strike ? 0.8 : 1.2) : w.whirl ? 1.2 : aimed ? 1.5 : 1
-      const k = this.seen[b.id]! * (w.held.on ? (chosen ? 1 : o[0].strike || o[1].strike ? 0.3 : 0.95) : aimed ? 1 : strong)
+      const chosen = o[b.id].strike, bold = w.held.on ? (chosen ? 1.55 : o[0].strike || o[1].strike ? 0.8 : 1.2) : w.whirl ? 1.2 : 1
+      const k = this.seen[b.id]! * (w.held.on ? (chosen ? 1 : o[0].strike || o[1].strike ? 0.3 : 0.95) : strong)
       if (k > 0.02) this.path(p, s, w, a, b.id, k, bold, beat)
     }
   }
@@ -85,7 +81,7 @@ export class Aim {
       hx = x1; hy = y1
       while (next <= at + d && next < end) {
         const x = x0 + ux * (next - at), y = y0 + uy * (next - at), f = next / total
-        const al = k * (1 - f * (w.held.on ? 0.3 : 0.62)) * clamp01((Math.hypot(x - bx, y - by) - clear) / 14), z = (1 - f * 0.35) * bold
+        const al = k * (1 - f * (w.held.on ? 0.25 : 0.45)) * clamp01((Math.hypot(x - bx, y - by) - clear) / 14), z = (1 - f * 0.35) * bold
         next += gap; j++
         if (al < 0.03) continue
         if (striker === 0) p.sprite(s.dot[j & 3]!, x, y, z, z, j * 1.7, al, color)
@@ -94,8 +90,6 @@ export class Aim {
       at += d
     }
     if (o.hit >= 0) return // it ends in the circle
-    // Where it comes to rest: a ring on the ground. If it does not, the arrow says where it goes.
-    if (o.rests) { p.sprite(s.loop[striker]!, hx, hy + t.r - 4, 0.42 * (0.7 + 0.3 * bold), 0.13, 0, Math.min(1, k * 1.2), color); return }
     const al = k * 0.75 * clamp01((Math.hypot(hx - bx, hy - by) - clear) / 30), z = 0.62 * (0.6 + 0.4 * bold)
     if (al > 0.03) p.sprite(s.arrow[striker]!, hx, hy, z, z, Math.atan2(uy, ux), al, color)
   }

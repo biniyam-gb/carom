@@ -47,7 +47,6 @@ export function heat(w: World, b: Ball, parry = 1): void {
   b.parryT = Rules.parryWindow * easeOf(w).parry * parry
   b.chain = b.walls = b.skips = 0
   b.grounded = b.touched = b.pierce = b.slam = false
-  b.climb = 0
   b.floorT = b.wallT = 9
   b.from = { x: b.x, y: b.y }
 }

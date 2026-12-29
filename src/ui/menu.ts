@@ -1,5 +1,5 @@
 // The pause menu and its pages: Moves, Controls and Settings. The game stands still behind it.
-import { DEFAULTS, SIDES, settings, type Action, type Settings } from '../settings.ts'
+import { DEFAULTS, settings, type Action, type Settings } from '../settings.ts'
 import { FIXED, isPad, keySlots, rebind, usable } from '../input/bindings.ts'
 import type { Input, MenuMove } from '../input/input.ts'
 import { adjust, amount, button, choice, el, iconButton, percent, slider, sureButton, toggle, type Control } from './controls.ts'
@@ -167,7 +167,7 @@ export class Menu {
     const items: [string, () => void, boolean][] = [
       ['Resume', () => this.hooks.resume(), from === 'home'],
       ['Try again', () => this.hooks.retry(), false],
-      ...(SIDES ? [] : [['Moves', go('moves'), from === 'moves'] as [string, () => void, boolean]]),
+      ['Moves', go('moves'), from === 'moves'],
       ['Controls', go('controls'), from === 'controls'],
       ['Settings', go('settings'), from === 'settings'],
     ]
@@ -230,7 +230,7 @@ export class Menu {
     const heads = () => el('div', 'line heads', el('span', 'what'), el('span', 'keys', 'Keyboard'), el('span', 'pads', 'Controller'))
     const ball = (name: string, hand: string, cls: string, jump: Action, strike: Action) => el('section', `ball ${cls}`,
       el('div', 'who', el('i', 'drawn'), el('div', '', el('h2', '', name), el('small', '', hand))),
-      heads(), line(jump, SIDES ? 'High' : 'Jump'), line(strike, SIDES ? 'Flat' : 'Strike'))
+      heads(), line(jump, 'Jump'), line(strike, 'Strike'))
 
     return this.sheet('Controls', 'controls', [
       el('div', 'two', ball('Ink', 'Left hand', 'ink', 'inkJump', 'inkStrike'), ball('Chalk', 'Right hand', 'chalk', 'chalkJump', 'chalkStrike')),

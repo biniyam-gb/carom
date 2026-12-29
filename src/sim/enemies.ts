@@ -20,7 +20,7 @@ import { DT, type Enemy, type EnemyKind, type World } from './types.ts'
 
 export { weakSpot } from './enemy-hurt.ts'
 
-const KINDS: Record<EnemyKind, Kind> = { dummy, spitter, ram, shell, wisp }
+const KINDS: Record<EnemyKind, Kind> = { dummy, spitter, ram, shell, wisp, dredger: ram, winder: spitter, listener: wisp, knee: dummy, head: dummy }
 
 export const radiusOf = (kind: EnemyKind): number => KINDS[kind].r
 

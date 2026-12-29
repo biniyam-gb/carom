@@ -49,8 +49,8 @@ export function well(): Room {
     bells: [{ x: 11740, y: -940, r: 90, great: true }],
     checkpoints: [{ x: 1700, y: 0 }, { x: 4260, y: -130 }, { x: 5900, y: -690 }, { x: 8900, y: -690 }],
     signs: [
-      { x: 250, y: -500, w: 700, h: 520, text: '{inkStrike} Ink sends Chalk to the right|{chalkStrike} Chalk sends Ink to the left' },
-      { x: 960, y: -600, w: 560, h: 620, text: '{inkJump} high to the right|{chalkJump} high to the left' },
+      { x: 250, y: -500, w: 700, h: 520, text: 'Ink: {inkJump} jump, {inkStrike} strike Chalk|Chalk: {chalkJump} jump, {chalkStrike} strike Ink' },
+      { x: 960, y: -600, w: 560, h: 620, text: 'Jump with one, then strike it from below to send it up' },
       { x: 2440, y: -500, w: 460, h: 520, text: 'It hears you' },
       { x: 5720, y: -1200, w: 660, h: 520, text: '{freeze} stops time while you think' },
       { x: 11440, y: -1100, w: 660, h: 420, text: '{inkStrike} and {chalkStrike} together' },

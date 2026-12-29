@@ -10,6 +10,7 @@ import { clamp, ease } from './look.ts'
 import type { FullPainter } from './painter.ts'
 import { bell, checkpoint, contact, crate, gate } from './props.ts'
 import { Terrain } from './terrain.ts'
+import { Deep } from './deep/deep.ts'
 
 export class Scene {
   /** While t > 0 one hard, two-tone picture replaces the normal one. Effects sets it; the clock runs here. */
@@ -17,6 +18,7 @@ export class Scene {
 
   readonly cast = new Cast()
   private terrain: Terrain | null = null
+  private deep: Deep | null = null
   private pending: World | null = null
   private gates = new Map<number, { shut: number; v: number }>()
   private flags: number[] = []
@@ -35,6 +37,7 @@ export class Scene {
 
   event(e: SimEvent, w: World): void {
     this.cast.event(e, w)
+    this.deep?.event(e, w)
     if (e.type !== 'bell') return
     for (let i = 0; i < w.bells.length; i++) {
       const b = w.bells[i]!, k = this.bells[i], side = e.dx >= 0 ? 1 : -1
@@ -48,6 +51,7 @@ export class Scene {
     this.t += dt * (1 - this.held)
     this.impact.t = Math.max(0, this.impact.t - dt)
     this.cast.update(w, dt)
+    this.deep?.update(w, dt)
 
     const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n
     for (const s of w.solids) {
@@ -66,6 +70,13 @@ export class Scene {
   }
 
   back(p: FullPainter, w: World, _a: number, v: View): void {
+    if (w.place === 'well') {
+      if (!this.deep) { this.deep = new Deep(p); this.cast.build(p) }
+      if (this.pending) { this.deep.build(this.pending); this.pending = null }
+      this.deep.back(w, v)
+      return
+    }
+    p.grade(0xffffff, 0)
     if (!this.terrain) { this.terrain = new Terrain(p); this.cast.build(p) }
     if (this.pending) { this.terrain.build(this.pending); this.pending = null }
     const flip = this.flip, art = this.terrain.art, seen = (x: number, y: number, r: number): boolean => Math.abs(x - v.x) < v.w * 0.62 + r && Math.abs(y - v.y) < v.h * 0.62 + r
@@ -79,7 +90,17 @@ export class Scene {
     for (const s of w.solids) if (s.kind === 'crate' && s.on && seen(s.x0, s.y0, 120)) crate(p, art, s)
   }
 
+  /** What lies in front of everybody. */
+  front(w: World, v: View): void { if (w.place === 'well') this.deep?.front(w, v) }
+
   actors(p: FullPainter, w: World, a: number, v: View): void {
+    if (w.place === 'well') {
+      this.cast.impact = 0
+      this.cast.enemies(p, w, a, v)
+      this.cast.shots(p, w, a, v)
+      this.cast.balls(p, w, a, v)
+      return
+    }
     if (!this.terrain) return
     if (w.freeze > 0) a = 1
     const flip = this.flip

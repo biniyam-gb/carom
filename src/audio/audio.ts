@@ -16,7 +16,7 @@ const THUMP: [number, number] = [1.12, 0.82]
 // The music is in C minor. These are the steps of a scale that cannot clash with it, over two octaves.
 const SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24]
 const step = (n: number): number => (n < SCALE.length ? SCALE[Math.max(0, n)]! : SCALE[6 + ((n - 6) % 5)]!)
-const WEIGHT: Record<EnemyKind, number> = { dummy: 0.45, spitter: 0.35, ram: 0.8, shell: 1, wisp: 0.1 }
+const WEIGHT: Record<EnemyKind, number> = { dummy: 0.45, spitter: 0.35, ram: 0.8, shell: 1, wisp: 0.1, dredger: 0.7, winder: 0.6, listener: 0.1, knee: 1, head: 1 }
 const WARN: Partial<Record<EnemyKind, SoundName>> = { spitter: 'warn_spitter', ram: 'warn_ram', shell: 'warn_shell', wisp: 'warn_wisp' }
 const ATTACK: Partial<Record<EnemyKind, SoundName>> = { spitter: 'spit', ram: 'charge', shell: 'slam', wisp: 'swoop' }
 

@@ -61,7 +61,7 @@ export function hazardAt(solids: Solid[], x: number, y: number, r: number): Cont
   return null
 }
 
-export interface Mover { x: number; y: number; vx: number; vy: number; r: number; climb?: number; from?: { x: number; y: number } }
+export interface Mover { x: number; y: number; vx: number; vy: number; r: number }
 
 /**
  * Moves a circle for one step and pushes it out of terrain. `respond` decides what happens to the
