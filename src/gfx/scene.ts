@@ -11,6 +11,7 @@ import type { FullPainter } from './painter.ts'
 import { bell, checkpoint, contact, crate, gate } from './props.ts'
 import { Terrain } from './terrain.ts'
 import { Deep } from './deep/deep.ts'
+import { Heroes } from './deep/heroes.ts'
 
 export class Scene {
   /** While t > 0 one hard, two-tone picture replaces the normal one. Effects sets it; the clock runs here. */
@@ -19,6 +20,7 @@ export class Scene {
   readonly cast = new Cast()
   private terrain: Terrain | null = null
   private deep: Deep | null = null
+  private heroes: Heroes | null = null
   private pending: World | null = null
   private gates = new Map<number, { shut: number; v: number }>()
   private flags: number[] = []
@@ -38,6 +40,7 @@ export class Scene {
   event(e: SimEvent, w: World): void {
     this.cast.event(e, w)
     this.deep?.event(e, w)
+    this.heroes?.event(e, w)
     if (e.type !== 'bell') return
     for (let i = 0; i < w.bells.length; i++) {
       const b = w.bells[i]!, k = this.bells[i], side = e.dx >= 0 ? 1 : -1
@@ -52,6 +55,7 @@ export class Scene {
     this.impact.t = Math.max(0, this.impact.t - dt)
     this.cast.update(w, dt)
     this.deep?.update(w, dt)
+    this.heroes?.update(w, dt)
 
     const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n
     for (const s of w.solids) {
@@ -71,7 +75,7 @@ export class Scene {
 
   back(p: FullPainter, w: World, _a: number, v: View): void {
     if (w.place === 'well') {
-      if (!this.deep) { this.deep = new Deep(p); this.cast.build(p) }
+      if (!this.deep) { this.deep = new Deep(p); this.heroes = new Heroes(p); this.cast.build(p) }
       if (this.pending) { this.deep.build(this.pending); this.pending = null }
       this.deep.back(w, v)
       return
@@ -98,7 +102,7 @@ export class Scene {
       this.cast.impact = 0
       this.cast.enemies(p, w, a, v)
       this.cast.shots(p, w, a, v)
-      this.cast.balls(p, w, a, v)
+      this.heroes?.draw(p, w, a, v)
       return
     }
     if (!this.terrain) return

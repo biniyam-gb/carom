@@ -2,9 +2,10 @@
 // and every event passed on to whoever makes it seen, heard or felt.
 
 import { Audio } from './audio/audio.ts'
-import { Camera } from './fx/camera.ts'
+import { Cam, Camera } from './fx/camera.ts'
 import { Effects } from './fx/effects.ts'
 import { Hud } from './fx/hud.ts'
+import { Quiet } from './fx/quiet.ts'
 import { createPainter } from './gfx/painter.ts'
 import { Scene } from './gfx/scene.ts'
 import { Input } from './input/input.ts'
@@ -33,10 +34,12 @@ groups.sort((a, b) => place(a.name) - place(b.name))
 /** The room for trying things out is at ?room, everything else is the story. */
 const QUERY = new URLSearchParams(location.search), STORY = !QUERY.has('room')
 const PACE = { calm: 0.86, before: 1 }
+// Closer and slower than the room for trying things out: there is more to look at and less to miss.
+if (STORY) Object.assign(Cam, { calm: 1.16, fight: 1.02, follow: 0.62, in: 2.2, ahead: 0.2, shake: 15, kick: 0.6, punch: 0.5, lift: 120 })
 
 const canvas = document.getElementById('screen') as HTMLCanvasElement
 const painter = createPainter(canvas)
-const scene = new Scene(), camera = new Camera(), effects = new Effects(scene), hud = new Hud()
+const scene = new Scene(), camera = new Camera(), effects = new Effects(scene), hud = new Hud(), quiet = new Quiet()
 const audio = new Audio(), input = new Input()
 
 let world: World
@@ -49,6 +52,7 @@ function start(at?: { x: number; y: number }, fresh = false): void {
   input.clear()
   scene.build(world)
   effects.clear()
+  quiet.clear()
   camera.snap(world)
 }
 
@@ -108,8 +112,8 @@ function tell(e: SimEvent): void {
   if (e.type === 'retry') { const { on, wave } = world.fight; start(world.spawn); if (on) startFight(world, undefined, wave); return }
   scene.event(e, world)
   camera.event(e, world)
-  effects.event(e, world)
-  hud.event(e, world)
+  if (STORY) quiet.event(e, world)
+  else { effects.event(e, world); hud.event(e, world) }
   audio.event(e, world, camera.view)
   input.event(e)
 }
@@ -147,8 +151,8 @@ function frame(now: number): void {
     for (const e of events) tell(e)
     scene.update(world, dt)
     camera.update(world, dt, innerWidth / innerHeight)
-    effects.update(world, dt)
-    hud.update(world, dt)
+    if (STORY) quiet.update(world, dt)
+    else { effects.update(world, dt); hud.update(world, dt) }
   }
   audio.update(world, camera.view, dt, ui.paused)
   draw()
@@ -163,16 +167,19 @@ function draw(): void {
   painter.begin(v)
   painter.space('world')
   scene.back(painter, world, a, v)
-  effects.under(painter, world, a, v)
+  if (STORY) quiet.under(painter, world, a, v)
+  else effects.under(painter, world, a, v)
   scene.actors(painter, world, a, v)
-  effects.over(painter, world, a, v)
+  if (STORY) quiet.over(painter, world, a, v)
+  else effects.over(painter, world, a, v)
   scene.front(world, v)
   if (Testing.circles) {
     for (const e of world.enemies) painter.ring(e.x, e.y, e.r, 2, 0xff3b5c)
     for (const b of world.balls) painter.ring(b.x, b.y, reach(b), 2, 0x2f7bff)
   }
   painter.space('screen')
-  hud.draw(painter, world, a, v, keyName, input.usingPad)
+  if (STORY) quiet.draw(painter, world, a, v, keyName)
+  else hud.draw(painter, world, a, v, keyName, input.usingPad)
   painter.end()
 }
 

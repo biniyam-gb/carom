@@ -10,7 +10,7 @@ export interface View {
 
 export interface TextStyle {
   align?: 'left' | 'center' | 'right'
-  font?: 'display' | 'text' // Caveat Brush for numbers and big words, Kalam bold for sentences
+  font?: 'display' | 'text' | 'old' // old: Cormorant Garamond, the quiet voice of the story; Caveat Brush for numbers and big words, Kalam bold for sentences
   outline?: number // width in the same units as size
   outlineColor?: number
   angle?: number
@@ -58,5 +58,5 @@ export interface Painter {
    */
   text(str: string, x: number, y: number, size: number, color: number, a?: number, style?: TextStyle): void
   /** width of a text */
-  measure(str: string, size: number, font?: 'display' | 'text'): number
+  measure(str: string, size: number, font?: 'display' | 'text' | 'old'): number
 }

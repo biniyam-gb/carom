@@ -4,8 +4,9 @@
 
 import '@fontsource/caveat-brush/index.css'
 import '@fontsource/kalam/700.css'
+import '@fontsource/cormorant-garamond/600.css'
 
-export type FontName = 'display' | 'text'
+export type FontName = 'display' | 'text' | 'old'
 
 export const ATLAS_W = 2048, ATLAS_H = 1024
 
@@ -28,6 +29,7 @@ export class Glyphs {
   readonly faces: Record<FontName, Face> = {
     display: { css: '400 80px "Caveat Brush", "Kalam", sans-serif', em: 80, pad: 14, mid: 0, glyphs: new Map(), kern: new Map() },
     text: { css: '700 46px "Kalam", "Caveat Brush", sans-serif', em: 46, pad: 10, mid: 0, glyphs: new Map(), kern: new Map() },
+    old: { css: '600 58px "Cormorant Garamond", Georgia, serif', em: 58, pad: 9, mid: 0, glyphs: new Map(), kern: new Map() },
   }
   private readonly ctx: CanvasRenderingContext2D
   private atX = 1; private atY = 1; private rowH = 0
